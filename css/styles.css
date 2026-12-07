@@ -440,11 +440,11 @@ button.chip.dark { cursor: pointer; }
 .d-ad b { font-size: 14.5px; }
 
 /* Багш нар */
-.d-tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
-.d-tcard { border-radius: var(--r); padding: 18px; }
+.d-tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+.d-tcard { border-radius: var(--r); padding: 18px; min-width: 0; overflow-wrap: anywhere; }
 .d-tcard a { color: inherit; }
-.d-tcard .chip { background: rgba(255,255,255,.65); color: #141414; }
-.d-tcard .btn.sec { border-color: #141414; }
+.d-tcard .chip { background: rgba(255,255,255,.65); color: #141414; max-width: 100%; white-space: normal; }
+.d-tcard .btn.sec { border-color: #141414; display: inline-flex; }
 
 /* Нэвтрэх */
 .l-wrap { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
