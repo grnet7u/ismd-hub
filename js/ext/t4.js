@@ -73,11 +73,11 @@ let priv = null; // null = шалгаагүй; { teachers, errors } эсвэл {
  * Буцаах: { source: 'private'|'demo', teachers, errors }. Файл алга/буруу JSON үед унахгүй.
  */
 export async function loadTeachers() {
-  // Бүртгэлтэй хэрэглэгч: тэнхимийн бодит лавлах серверээс (/api/teachers, зөвхөн token-той). Алдаа/хоосон бол доорх дараалал.
+  // Нэвтэрсэн хэрэглэгч (бүртгэлтэй эсвэл demo): тэнхимийн бодит лавлах серверээс (/api/teachers). Алдаа/хоосон бол доорх дараалал.
   let serverError = '';
-  if (session.token) {
+  if (session.authed) {
     try {
-      const r = await fetch('/api/teachers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: session.token }) });
+      const r = await fetch('/api/teachers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(session.token ? { token: session.token } : {}) });
       const j = r.ok ? await r.json() : null;
       if (j?.teachers?.length) {
         const directory = normalizeTeachers(j.teachers);
