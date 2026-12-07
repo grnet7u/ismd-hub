@@ -1,11 +1,11 @@
 /*
- * Track 2: зүүн цэсийг зөвхөн дүрстэй нарийн "rail" болгоно, хулганаар очиход нэр нь гарч өргөснө.
+ * Track 2: (redesign v2-оос хойш sidebar бүтэн өргөнтэй; rail CSS хасагдсан.)
  * Доод хэсгийн "Нэр · Дүр"-ийг аватар + нэр + дүр + профайл руу холбоос болгоно.
  * Шинэ цэсүүдийн (Нүүр, Зар, Профайл, QR ирц) дүрсийг нөхнө.
  * app.js / styles.css-ийг засахгүй: CSS-ийг нэмж, DOM-ийг render бүрийн дараа нөхнө (index.html-д 1 мөр).
  */
 import { session } from '../ui.js';
-import { profileOf, avatarHtml } from './t2.js';
+import { profileOf, avatarHtml, ensureCss } from './t2.js';
 
 const ROLE_LABEL = { student: 'Оюутан', teacher: 'Багш', admin: 'Админ' };
 
@@ -19,30 +19,13 @@ const ICONS = {
 };
 
 const CSS = `
-@media (min-width: 901px) {
-  .shell { grid-template-columns: 76px 1fr !important; }
-  .side { width: 76px; padding: 14px 10px !important; overflow: visible !important; z-index: 60; transition: width .18s ease, box-shadow .18s ease; }
-  .side:hover { width: 236px; box-shadow: 12px 0 32px rgba(15,31,75,.28); }
-  .side .logo { padding: 6px 7px 16px !important; white-space: nowrap; overflow: hidden; }
-  .side .logo > div { opacity: 0; transition: opacity .12s; }
-  .side .logo i { width: 40px !important; height: 40px !important; min-width: 40px; aspect-ratio: 1; flex-shrink: 0; border-radius: 12px !important; }
-  .side:hover .logo > div { opacity: 1; }
-  .nav-i { padding: 11px 15px !important; white-space: nowrap; overflow: hidden; }
-  .nav-i > span:not(.badge) { opacity: 0; transition: opacity .12s; }
-  .side:hover .nav-i > span:not(.badge) { opacity: 1; }
-  .nav-i .ic { flex-shrink: 0; }
-  .nav-i .badge { position: absolute; top: 4px; left: 32px; margin: 0 !important; transform: scale(.85); }
-  .side:hover .nav-i .badge { position: static; transform: none; margin-left: auto !important; }
-  .side-foot { padding: 8px 4px !important; margin-top: auto; }
-}
-.t2-me { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 14px; color: #fff; text-decoration: none; white-space: nowrap; overflow: hidden; background: rgba(255,255,255,.06); }
-.t2-me:hover { background: rgba(255,255,255,.13); }
+.t2-me { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 14px; color: #fff; text-decoration: none; white-space: nowrap; overflow: hidden; background: #1f1f1f; }
+.t2-me:hover { background: #262626; }
 
 .t2-me .t2-av { flex-shrink: 0; aspect-ratio: 1; }
 .t2-me .t2-av { box-shadow: 0 0 0 2px rgba(255,255,255,.85); }
 .t2-me b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
-.t2-me small { display: block; font-size: 11px; color: #8fa0d6; }
-@media (min-width: 901px) { .t2-me > div { opacity: 0; transition: opacity .12s; } .side:hover .t2-me > div { opacity: 1; } }
+.t2-me small { display: block; font-size: 11px; color: #8b867c; }
 `;
 
 function patch() {
@@ -66,6 +49,7 @@ function patch() {
 }
 
 function init() {
+  ensureCss(); // аватар (.t2-av) бүх хуудсанд
   const st = document.createElement('style');
   st.id = 't2-shell-css';
   st.textContent = CSS;

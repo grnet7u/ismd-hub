@@ -1,5 +1,6 @@
 // Track 4-ийн store өргөтгөл. Өгөгдөл: state.ext.t4. store.js-ийн нийтийн интерфейсийг (get/update/notify) л ашиглана.
 import * as store from '../store.js';
+import { session } from '../ui.js';
 import { parseIcs, mergeByUid, sortByDeadline, upcoming } from '../moodle-ical.js';
 import { normalizeTeachers } from '../t4-logic.js';
 
@@ -72,6 +73,14 @@ let priv = null; // null = шалгаагүй; { teachers, errors } эсвэл {
  * Буцаах: { source: 'private'|'demo', teachers, errors }. Файл алга/буруу JSON үед унахгүй.
  */
 export async function loadTeachers() {
+  // Бүртгэлтэй хэрэглэгч: тэнхимийн бодит лавлах серверээс (/api/teachers, зөвхөн token-той). Алдаа/хоосон бол доорх дараалал.
+  if (session.token) {
+    try {
+      const r = await fetch('/api/teachers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: session.token }) });
+      const j = r.ok ? await r.json() : null;
+      if (j?.teachers?.length) return { source: 'server', teachers: j.teachers.map((t) => ({ ...t, role: 'teacher' })), errors: [] };
+    } catch { /* сүлжээгүй → private/demo */ }
+  }
   if (!priv) {
     try {
       const r = await fetch('private/teachers.json', { cache: 'no-store' });
