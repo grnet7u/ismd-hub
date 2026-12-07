@@ -13,7 +13,13 @@ import qrphone from './pages/qrphone.js'; // t2: утсаар QR ирц (сер�
 import hub from './pages/hub.js'; // t2: шинэ Нүүр (Chatly)
 import ads from './pages/ads.js'; // t2: Зар (Chatly)
 import profile from './pages/profile.js'; // t2: оюутны профайл (Chatly)
-const lessons = { ...home, title: 'Хичээл' }; // t2: хуучин нүүр → "Хичээл" (home.js-д хүрэхгүй)
+import { mountMaterials } from './ext/t2-materials.js'; // t2: лекцийн материал + AI quiz
+// t2: хуучин нүүр → "Хичээл" + доор нь хичээлийн материал (home.js-д хүрэхгүй)
+const lessons = {
+  title: 'Хичээл',
+  render: () => `<div id="t2-home">${home.render()}</div><div id="t2-mat"></div>`,
+  mount(root) { const un = home.mount?.(root.querySelector('#t2-home')); mountMaterials(root.querySelector('#t2-mat')); return un; },
+};
 // t2: багшид утсаар уншигддаг QR (URL) нь үндсэн "Ирц"; хуучин 2-tab demo нь токен текст QR тул утасны камер Google хайлт хийдэг
 const qrMain = { ...qrphone, title: 'Ирц (QR)' };
 const attendanceDemo = { ...attendance, title: 'Ирц (demo)' };

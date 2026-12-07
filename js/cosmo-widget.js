@@ -160,7 +160,22 @@ function init() {
     }
   }
 
+  const STUDY = /quiz|шалгалт|тест|лекц|материал|swm231|react|javascript|компонент|props|navigation|api integration|асуулт асуу/i;
+  let studyMode = false;
+  async function askMaterials() {
+    const last = history[history.length - 1]?.text || '';
+    try {
+      const r = await fetch('/api/materials', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'ask', course: 'SWM231', question: last, history: history.slice(-12, -1) }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.text) return j.text;
+      if (r.status === 404) { studyMode = false; return null; }
+    } catch {}
+    return null;
+  }
+
   async function ask() {
+    if (STUDY.test(history[history.length - 1]?.text || '')) studyMode = true;
+    if (studyMode) { const t = await askMaterials(); if (t) return t; }
     const convo = history.slice(-16).map((m) => `${m.role === 'user' ? 'Оюутан' : 'Cosmo'}: ${m.text}`).join('\n');
     const prompt = `Доорх нь Cosmo болон оюутны яриа. Cosmo-гийн дараагийн хариуг л бич (угтвар "Cosmo:" бичихгүй).\n\n${convo}\nCosmo:`;
     try {
