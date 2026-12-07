@@ -3,7 +3,7 @@
  *   { action, ... } → JSON
  *
  * Багш (сешн үүсгэсэн хөтөч): create → { id, key }. Цаашид key-ээр: token, list, close, manual, remove.
- * Оюутан (утас): start { id, t } → { ticket } ;  submit { ticket, authToken, lat, lng, accuracy, noLocation?, deviceId }.
+ * Оюутан (утас): start { id, t } → { ticket } ; компьютер: startCode { pin } (QR-ийн доорх 6 оронтой код, 20 сек тутам солигдоно) → { ticket } ;  submit { ticket, authToken, lat, lng, accuracy, noLocation?, deviceId }.
  * - Код, нэрийг оюутны НЭВТЭРСЭН ПРОФАЙЛААС (/api/auth token) авна; гараар бичсэнийг хүлээж авахгүй.
  * - Нэг профайл нэг сешнд нэг л удаа (профайлын id болон оюутны кодоор).
  *
@@ -37,6 +37,20 @@ const hmac = (k, s) => crypto.createHmac('sha256', k).update(s).digest('base64ur
 const eq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 const win = (now = Date.now()) => Math.floor(now / 1000 / ROTATE_S);
 const tokenFor = (s, w) => hmac(s.salt, `${s.id}:${w}`).slice(0, 12);
+/** Компьютерээс бичих 6 оронтой код — QR-тэй ижил 20 сек цонхонд солигдоно. */
+const pinFor = (s, w) => String(parseInt(crypto.createHmac('sha256', s.salt).update(`pin:${s.id}:${w}`).digest('hex').slice(0, 12), 16) % 1e6).padStart(6, '0');
+const pinHits = new Map();
+function pinLimited(ip, max = 10) { // кодоор оролдохыг IP тутамд минутад 10 удаа хүртэл (таах халдлагаас)
+  const now = Date.now();
+  const arr = (pinHits.get(ip) || []).filter((t) => now - t < 60_000);
+  arr.push(now);
+  pinHits.set(ip, arr);
+  return arr.length > max;
+}
+const ticketOf = (s) => {
+  const exp = Math.floor(Date.now() / 1000) + TICKET_S;
+  return { ticket: `${s.id}.${exp}.${hmac(s.salt, `ticket:${s.id}:${exp}`)}`, course: s.course, title: s.title, checksLocation: s.lat != null };
+};
 const text = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
 const codeOf = (v) => (typeof v === 'string' ? v.replace(/\s+/g, '').toUpperCase().slice(0, 32) : '');
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -92,13 +106,15 @@ const actions = {
     const key = rnd(18);
     const s = { id: rnd(6), course, title: text(b.title, 120), radius, lat: hasLoc ? lat : null, lng: hasLoc ? lng : null, salt: rnd(24), keyHash: sha(key), createdAt: Date.now(), closedAt: null };
     await kv.set('qr:s:' + s.id, s);
+    await kv.hset('qr:open', s.id, String(s.createdAt)); // 6 оронтой кодоор хайх нээлттэй сешнүүдийн жагсаалт
     return { id: s.id, key, session: pub(s) };
   },
   async token(b) {
     const s = await teacher(b);
     if (!isOpen(s)) return { open: false };
     const now = Date.now(), w = win(now);
-    return { open: true, token: tokenFor(s, w), nextChangeMs: (w + 1) * ROTATE_S * 1000 - now, periodMs: ROTATE_S * 1000 };
+    await kv.hset('qr:open', s.id, String(s.createdAt)); // хуучин сешнүүдийг ч жагсаалтад нэмнэ
+    return { open: true, token: tokenFor(s, w), pin: pinFor(s, w), nextChangeMs: (w + 1) * ROTATE_S * 1000 - now, periodMs: ROTATE_S * 1000 };
   },
   async list(b) {
     const s = await teacher(b);
@@ -109,6 +125,7 @@ const actions = {
     s.closedAt = b.reopen ? null : Date.now();
     if (b.reopen) s.openedAt = Date.now();
     await kv.set('qr:s:' + s.id, s);
+    if (b.reopen) await kv.hset('qr:open', s.id, String(s.createdAt)); else await kv.hdel('qr:open', s.id);
     return { session: pub(s) };
   },
   async manual(b) {
@@ -132,8 +149,21 @@ const actions = {
     if (!isOpen(s)) throw new E(410, 'Энэ хичээлийн ирц хаагдсан байна.');
     const w = win();
     if (![w, w - 1].some((x) => eq(tokenFor(s, x), b.t || ''))) throw new E(410, 'QR кодын хугацаа дууссан. Багшийн дэлгэц дээрх шинэ QR-г уншуулна уу.');
-    const exp = Math.floor(Date.now() / 1000) + TICKET_S;
-    return { ticket: `${s.id}.${exp}.${hmac(s.salt, `ticket:${s.id}:${exp}`)}`, course: s.course, title: s.title, checksLocation: s.lat != null };
+    return ticketOf(s);
+  },
+  async startCode(b, req) {
+    const ip = (req?.headers?.['x-forwarded-for'] || req?.socket?.remoteAddress || 'x').toString().split(',')[0].trim();
+    if (pinLimited(ip)) throw new E(429, 'Хэт олон оролдлого. 1 минут хүлээгээд дахин оролдоно уу.');
+    const pin = String(b.pin || '').replace(/\D/g, '');
+    if (pin.length !== 6) throw new E(400, '6 оронтой кодоо оруулна уу.');
+    const w = win();
+    const ids = Object.keys(await kv.hgetall('qr:open'));
+    for (const id of ids) {
+      const s = await kv.get('qr:s:' + id);
+      if (!s || !isOpen(s)) { await kv.hdel('qr:open', id); continue; }
+      if ([w, w - 1].some((x) => eq(pinFor(s, x), pin))) return ticketOf(s);
+    }
+    throw new E(410, 'Код буруу эсвэл хугацаа нь дууссан. Багшийн дэлгэц дээрх шинэ кодыг оруулна уу.');
   },
   async submit(b) {
     const [id, exp, sig] = String(b.ticket || '').split('.');

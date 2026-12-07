@@ -137,12 +137,15 @@ function mount(root) {
       if (!r.open) { renderClosed(); return; }
       await getScanBase();
       const url = `${scanBase}/scan.html?s=${encodeURIComponent(c.id)}&t=${encodeURIComponent(r.token)}`;
-      if (!root.querySelector('#qr')) body.innerHTML = `<div class="qrbox"><div id="qr"></div></div><div class="timer" style="margin:12px 0 6px"><i id="qbar" style="width:100%"></i></div><div class="small muted"><span id="qsec">20</span> секундын дараа шинэ QR · <a id="qlink" target="_blank" rel="noreferrer">туршилтын холбоос</a></div>`;
+      if (!root.querySelector('#qr')) body.innerHTML = `<div class="qrbox"><div id="qr"></div></div><div class="timer" style="margin:12px 0 6px"><i id="qbar" style="width:100%"></i></div><div class="small muted"><span id="qsec">20</span> секундын дараа шинэ QR · <a id="qlink" target="_blank" rel="noreferrer">туршилтын холбоос</a></div>
+        <div class="qpin" style="margin-top:14px;padding:12px;border-radius:14px;background:var(--accent-soft)"><div class="small">Компьютерээс: <b id="qpinurl"></b> нээгээд кодоо бичнэ</div><div id="qpin" aria-live="polite" style="font-size:40px;font-weight:800;letter-spacing:.12em;font-variant-numeric:tabular-nums;margin-top:4px">— — —</div></div>`;
       const box = root.querySelector('#qr');
       box.innerHTML = '';
       if (window.QRCode) new window.QRCode(box, { text: url, width: 260, height: 260, correctLevel: window.QRCode.CorrectLevel.M });
       else box.textContent = url;
       root.querySelector('#qlink').href = url;
+      if (r.pin) root.querySelector('#qpin').textContent = `${r.pin.slice(0, 3)} ${r.pin.slice(3)}`;
+      root.querySelector('#qpinurl').textContent = `${scanBase.replace(/^https?:\/\//, '')}/scan`;
       const lanNote = root.querySelector('#qlan');
       if (lanNote) lanNote.textContent = scanBase.startsWith('http://') && scanBase !== location.origin ? `Утас Mac-тай нэг Wi-Fi-д байх ёстой (${scanBase}). http дээр утасны GPS ажиллахгүй тул локал туршилтад "байршил шалгах"-ыг унтраана уу.` : '';
       period = r.periodMs; deadline = Date.now() + r.nextChangeMs;

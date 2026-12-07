@@ -128,3 +128,22 @@ test('/api/qr: нэг профайл нэг сешнд нэг л удаа — ө
   await call({ action: 'remove', id, key, code: 'B24FA1369' });
   assert.equal((await call({ action: 'submit', ticket, authToken: me, deviceId: 'devPHONE0002', ...NEAR })).body.already, false);
 });
+
+test('/api/qr: компьютерээс 6 оронтой кодоор нэвтэрч, профайлаараа ирц өгнө', async () => {
+  const { id, key } = await openSession();
+  const t = await call({ action: 'token', id, key });
+  assert.match(t.body.pin, /^\d{6}$/);
+  const bad = String((Number(t.body.pin) + 1) % 1e6).padStart(6, '0');
+  assert.equal((await call({ action: 'startCode', pin: bad })).code, 410);
+  assert.equal((await call({ action: 'startCode', pin: '12' })).code, 400);
+  const s = await call({ action: 'startCode', pin: t.body.pin.slice(0, 3) + ' ' + t.body.pin.slice(3) });
+  assert.equal(s.code, 200);
+  assert.equal(s.body.course, 'ISMD101');
+  const me = await stu('B24FA1369');
+  const r = await call({ action: 'submit', ticket: s.body.ticket, authToken: me, deviceId: 'devPC0000001', ...NEAR });
+  assert.equal(r.code, 200);
+  assert.equal(r.body.code, 'B24FA1369');
+  // хаасан сешний код ажиллахгүй
+  await call({ action: 'close', id, key });
+  assert.equal((await call({ action: 'startCode', pin: t.body.pin })).code, 410);
+});

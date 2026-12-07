@@ -70,6 +70,7 @@ const server = http.createServer(async (req, res) => {
   }
   let p = decodeURIComponent(url.pathname);
   if (p === '/') p = '/index.html';
+  if (p === '/scan') p = '/scan.html'; // vercel.json-ий rewrite-тэй ижил
   const file = path.normalize(path.join(ROOT, p));
   if (!file.startsWith(ROOT) || /[\\/]\.(env|git)/.test(file) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
     res.writeHead(404);

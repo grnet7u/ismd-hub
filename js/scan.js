@@ -113,8 +113,41 @@ async function submit(noLocation) {
   }
 }
 
+/** Компьютерээс: багшийн дэлгэц дээрх 6 оронтой кодоор нэвтрэх. */
+function codeForm(msg = '') {
+  box.innerHTML = `<h2>Ирц бүртгүүлэх</h2>
+    <p class="small muted">Багшийн дэлгэц дээрх QR-ийн доорх <b>6 оронтой кодыг</b> оруулна уу. Код 20 секунд тутам солигдоно.</p>
+    <input id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123 456" aria-label="6 оронтой код"
+      style="font-size:32px;letter-spacing:.15em;text-align:center;font-variant-numeric:tabular-nums;margin-top:8px"/>
+    <p class="small" id="scan-error" role="alert" style="color:var(--bad);margin-bottom:0">${esc(msg)}</p>
+    <button class="btn" id="pingo" type="button" style="margin-top:14px">Үргэлжлүүлэх</button>
+    <p class="small muted center" style="margin-top:12px">Утсаар бол багшийн дэлгэц дээрх QR-г камераар уншуулна.</p>`;
+  const inp = box.querySelector('#pin'), btn = box.querySelector('#pingo');
+  inp.focus();
+  inp.addEventListener('input', () => { const d = inp.value.replace(/\D/g, '').slice(0, 6); inp.value = d.length > 3 ? `${d.slice(0, 3)} ${d.slice(3)}` : d; if (d.length === 6) go(); });
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  btn.onclick = go;
+  let busy = false;
+  async function go() {
+    const pin = inp.value.replace(/\D/g, '');
+    if (pin.length !== 6) { box.querySelector('#scan-error').textContent = '6 оронтой кодоо оруулна уу.'; return; }
+    if (busy) return;
+    busy = true; btn.disabled = true; btn.textContent = 'Шалгаж байна…';
+    try {
+      const r = await api({ action: 'startCode', pin });
+      ticket = r.ticket; info = r;
+      profileView();
+    } catch (e) {
+      busy = false; btn.disabled = false; btn.textContent = 'Үргэлжлүүлэх';
+      box.querySelector('#scan-error').textContent = e.message;
+      inp.select();
+    }
+  }
+}
+
 const p = new URLSearchParams(location.search);
-api({ action: 'start', id: p.get('s'), t: p.get('t') })
+if (!p.get('s') || !p.get('t')) codeForm();
+else api({ action: 'start', id: p.get('s'), t: p.get('t') })
   .then((r) => {
     ticket = r.ticket;
     info = r;
