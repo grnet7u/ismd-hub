@@ -1,0 +1,33 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Dev сервер (Node)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/dev-server.js",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Chrome: localhost:3000",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:3000",
+      "webRoot": "${workspaceFolder}"
+    },
+    {
+      "name": "Тест (node --test)",
+      "type": "node",
+      "request": "launch",
+      "runtimeArgs": ["--test"],
+      "console": "integratedTerminal"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Сервер + Chrome",
+      "configurations": ["Dev сервер (Node)", "Chrome: localhost:3000"],
+      "stopAll": true
+    }
+  ]
+}

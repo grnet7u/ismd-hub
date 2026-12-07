@@ -1,0 +1,57 @@
+import { SCHED } from '../data.js';
+import { esc, icon, todayIdx, nowMin } from '../util.js';
+import { DAYS, PERIODS, fmt, freeRooms, knownRooms } from '../logic.js';
+
+const f = { day: Math.min(todayIdx(), 4), from: 0, to: 0, b: 'all' };
+function nowPeriod() {
+  const nm = nowMin();
+  const i = PERIODS.findIndex((p) => nm < p[2]);
+  return i < 0 ? 0 : i;
+}
+let init = false;
+
+function results() {
+  const from = PERIODS[f.from][1], to = PERIODS[Math.max(f.from, f.to)][2];
+  let free = freeRooms(SCHED, { day: f.day, from, to });
+  if (f.b !== 'all') free = free.filter((r) => r.building === f.b);
+  const groups = new Map();
+  free.forEach((r) => { const k = `${r.building}|${r.floor}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
+  const total = knownRooms(SCHED).length;
+  return `
+  <div class="row wrap" style="margin:6px 0 2px"><span class="chip ok">${free.length} сул анги</span><span class="small muted">${total} өрөөнөөс · ${DAYS[f.day]} ${fmt(from)}–${fmt(to)}</span></div>
+  ${[...groups.entries()].sort().map(([k, list]) => {
+    const [b, fl] = k.split('|');
+    return `<div class="floor"><h3>${b} барилга · ${fl}-р давхар</h3><div class="rooms">${list.map((r) => `<div class="room"><b>${esc(r.room)}</b><span>${r.freeUntil ? fmt(r.freeUntil) + ' хүртэл' : 'өдрийн эцэс хүртэл'}</span></div>`).join('')}</div></div>`;
+  }).join('') || '<div class="empty">Энэ цагт сул анги олдсонгүй</div>'}`;
+}
+
+export default {
+  title: 'Сул анги хайх',
+  render() {
+    if (!init) { f.from = f.to = nowPeriod(); init = true; }
+    const opts = PERIODS.map((p, i) => `<option value="${i}">${p[0]} · ${fmt(p[1])}</option>`);
+    return `
+    <div class="card">
+      <div class="row wrap">
+        <div><label class="f">Өдөр</label><select id="rd" class="sel-sm">${DAYS.slice(0, 5).map((d, i) => `<option value="${i}" ${i === f.day ? 'selected' : ''}>${d}</option>`).join('')}</select></div>
+        <div><label class="f">Эхлэх цаг</label><select id="rf" class="sel-sm">${opts.map((o, i) => o.replace('value', i === f.from ? 'selected value' : 'value')).join('')}</select></div>
+        <div><label class="f">Дуусах цаг</label><select id="rt" class="sel-sm">${PERIODS.map((p, i) => `<option value="${i}" ${i === f.to ? 'selected' : ''}>${p[0]} · ${fmt(p[2])}</option>`).join('')}</select></div>
+        <div><label class="f">Барилга</label><select id="rb" class="sel-sm"><option value="all">Бүгд</option><option value="C" ${f.b === 'C' ? 'selected' : ''}>C</option><option value="B" ${f.b === 'B' ? 'selected' : ''}>B</option></select></div>
+        <div style="align-self:flex-end"><button class="btn acc" id="rnow">${icon('clock', 16)} Одоо чөлөөтэй</button></div>
+      </div>
+      <div id="rres">${results()}</div>
+    </div>
+    <div class="note" style="margin-top:14px"><b>Анхаарах:</b> "Сул" гэдэг нь зөвхөн бакалаврын өдрийн ангийн хуваарьт хичээлгүй гэсэн утгатай. Магистр, оройн анги, шалгалт, арга хэмжээ орсонгүй. C барилгын ангиудыг ufe_booking төслөөс нэмсэн. Энэ нь өрөөний захиалга биш.</div>`;
+  },
+  mount(root) {
+    const upd = () => { root.querySelector('#rres').innerHTML = results(); };
+    root.querySelector('#rd').addEventListener('change', (e) => { f.day = +e.target.value; upd(); });
+    root.querySelector('#rf').addEventListener('change', (e) => { f.from = +e.target.value; if (f.to < f.from) { f.to = f.from; root.querySelector('#rt').value = f.to; } upd(); });
+    root.querySelector('#rt').addEventListener('change', (e) => { f.to = +e.target.value; if (f.to < f.from) { f.from = f.to; root.querySelector('#rf').value = f.from; } upd(); });
+    root.querySelector('#rb').addEventListener('change', (e) => { f.b = e.target.value; upd(); });
+    root.querySelector('#rnow').addEventListener('click', () => {
+      f.day = Math.min(todayIdx(), 4); f.from = f.to = nowPeriod();
+      root.querySelector('#rd').value = f.day; root.querySelector('#rf').value = f.from; root.querySelector('#rt').value = f.to; upd();
+    });
+  },
+};

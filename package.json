@@ -1,0 +1,15 @@
+{
+  "name": "ismd-hub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "UFE ISMD оюутан, багшийн нэгдсэн платформ (MVP прототип)",
+  "scripts": {
+    "dev": "node dev-server.js",
+    "test": "node --test",
+    "check": "node scripts/check.mjs",
+    "schedule:build": "python3 scripts/build_schedule.py"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

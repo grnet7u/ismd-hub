@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.vercel/
+.DS_Store
+*.log
+# Бодит хувийн мэдээлэл (багшийн жагсаалт, зураг) хэзээ ч Git-д орохгүй
+private/
+dtpms*/
+*.xlsx
+js/config.local.js
