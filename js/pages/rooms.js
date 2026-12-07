@@ -1,6 +1,7 @@
 import { SCHED } from '../data.js';
 import { esc, icon, todayIdx, nowMin } from '../util.js';
 import { DAYS, PERIODS, fmt, freeRooms, knownRooms } from '../logic.js';
+import { unknownRoomMeetings } from '../t4-logic.js';
 
 const f = { day: Math.min(todayIdx(), 4), from: 0, to: 0, b: 'all' };
 function nowPeriod() {
@@ -17,12 +18,14 @@ function results() {
   const groups = new Map();
   free.forEach((r) => { const k = `${r.building}|${r.floor}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
   const total = knownRooms(SCHED).length;
+  const unk = unknownRoomMeetings(SCHED, { day: f.day, from, to });
+  const unkHtml = unk.length ? `<details class="note" style="margin-top:12px"><summary><b>Өрөө тодорхойгүй: ${unk.length} хичээл</b> энэ цагт явагдана. Хуваарьт өрөө нь танигдаагүй тул дээрх "сул" ангийн аль нэгэнд орж байж магадгүй.</summary><div class="rooms" style="margin-top:8px">${unk.map((o) => `<div class="room"><b>${esc(o.code)}</b><span>${fmt(o.s)}–${fmt(o.e)} · Өрөө тодорхойгүй</span></div>`).join('')}</div></details>` : '';
   return `
   <div class="row wrap" style="margin:6px 0 2px"><span class="chip ok">${free.length} сул анги</span><span class="small muted">${total} өрөөнөөс · ${DAYS[f.day]} ${fmt(from)}–${fmt(to)}</span></div>
   ${[...groups.entries()].sort().map(([k, list]) => {
     const [b, fl] = k.split('|');
     return `<div class="floor"><h3>${b} барилга · ${fl}-р давхар</h3><div class="rooms">${list.map((r) => `<div class="room"><b>${esc(r.room)}</b><span>${r.freeUntil ? fmt(r.freeUntil) + ' хүртэл' : 'өдрийн эцэс хүртэл'}</span></div>`).join('')}</div></div>`;
-  }).join('') || '<div class="empty">Энэ цагт сул анги олдсонгүй</div>'}`;
+  }).join('') || '<div class="empty">Энэ цагт сул анги олдсонгүй</div>'}${unkHtml}`;
 }
 
 export default {
