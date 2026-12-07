@@ -35,7 +35,7 @@ function cards() {
 
 function srcNote() {
   if (!dir) return 'Ачаалж байна…';
-  if (dir.source === 'server') return `Тэнхимийн багш нарын лавлах (${dir.teachers.length} багш). Зөвхөн бүртгэлтэй хэрэглэгчдэд харагдана.`;
+  if (dir.source === 'server') return `Тэнхимийн багш нарын лавлах (${dir.teachers.length} багш).`;
   if (dir.source === 'private') return `Багшийн жагсаалт: локал <code>private/teachers.json</code> (${dir.teachers.length} багш). Энэ файл Git-д ордоггүй.`;
   return session.account
     ? 'Тэнхимийн лавлах ачаалагдсангүй. Демо багш нарыг харуулж байна.'

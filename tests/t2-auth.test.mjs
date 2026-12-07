@@ -45,13 +45,15 @@ test('auth: давхар имэйл, буруу оролт, admin дүр хор�
   assert.equal((await call({ action: 'nope' })).code, 400);
 });
 
-test('teachers API: token-гүй бол 401, token-той бол KV-ийн жагсаалт', async () => {
+test('teachers API: token-гүй (demo) ч жагсаалт, буруу token бол 401, token-той бол KV-ийн жагсаалт', async () => {
   kv._reset();
   const teachers = require('../api/teachers.js');
   const call2 = async (body) => { let code = 0, out = null; const res = { status(c) { code = c; return res; }, json(o) { out = o; return res; } }; await teachers({ method: 'POST', body }, res); return { code, out }; };
-  assert.equal((await call2({})).code, 401);
+  assert.deepEqual((await call2({})).out, { teachers: [] });
+  assert.equal((await call2({ token: 'u_abcdefgh.1.bad' })).code, 401);
   const r = await call({ action: 'register', email: 'k@example.com', password: 'secret-123', name: 'Тест', role: 'teacher' });
   assert.deepEqual((await call2({ token: r.out.token })).out, { teachers: [] });
   await kv.set('dir:teachers', [{ id: 'd1', name: 'Демо Багш' }]);
   assert.equal((await call2({ token: r.out.token })).out.teachers[0].name, 'Демо Багш');
+  assert.equal((await call2({})).out.teachers[0].name, 'Демо Багш');
 });
