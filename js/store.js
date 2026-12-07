@@ -6,6 +6,7 @@
  */
 import { uid } from './util.js';
 import { pickSections, pct } from './logic.js';
+import { CURRICULUM } from './curriculum.js';
 
 const KEY = 'ismd.v1';
 let state = null;
@@ -33,8 +34,12 @@ export function seed(sched) {
   const prefer = (o) => o.day === dayNow && o.e > minNow;
   const cnt = new Map();
   const today = new Map();
+  // ISMD program courses (professional base 2.x + professional 3.x) that exist in the real schedule;
+  // if none do (e.g. admin imported another schedule), fall back to any 2xx-4xx course.
+  const prog = new Set(CURRICULUM.filter((c) => /^[23]\./.test(c.group)).map((c) => c.code));
+  const usable = sched.some((o) => prog.has(o.code)) ? (code) => prog.has(code) : (code) => /^[A-Z]{3}[2-4]\d\d$/.test(code);
   for (const o of sched) {
-    if (!/^[A-Z]{3}[2-4]\d\d$/.test(o.code)) continue;
+    if (!usable(o.code)) continue;
     cnt.set(o.code, (cnt.get(o.code) || 0) + 1);
     if (prefer(o) && o.room) today.set(o.code, (today.get(o.code) || 0) + 1);
   }
@@ -42,7 +47,8 @@ export function seed(sched) {
     .sort((a, b) => (today.has(b[0]) - today.has(a[0])) || b[1] - a[1])
     .slice(0, 4)
     .map((x) => x[0]);
-  const courses = pickSections(sched, codes, prefer).map((c) => ({ ...c, teacher: 't1' }));
+  const titles = new Map(CURRICULUM.map((c) => [c.code, c.title]));
+  const courses = pickSections(sched, codes, prefer).map((c) => ({ ...c, title: titles.get(c.code) || '', teacher: 't1' }));
 
   const users = {};
   STUDENT_NAMES.forEach((name, i) => {
