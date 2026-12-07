@@ -142,5 +142,6 @@ export async function loadTeachers() {
     }
   }
   if (priv.teachers.length) return { source: 'private', teachers: priv.teachers, errors: priv.errors };
-  return { source: 'demo', teachers: store.teachers(), errors: [...(serverError ? [serverError] : []), ...priv.errors] };
+  // Зохиомол (demo) багш харуулахгүй — бодит лавлах ирээгүй бол хоосон
+  return { source: 'none', teachers: [], errors: [...(serverError ? [serverError] : []), ...priv.errors] };
 }
