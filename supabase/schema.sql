@@ -174,3 +174,11 @@ drop policy if exists s_images_read on storage.objects;  create policy s_images_
 drop policy if exists s_images_own on storage.objects;   create policy s_images_own on storage.objects for insert to authenticated with check (bucket_id = 'images' and owner = auth.uid());
 drop policy if exists s_mat_read on storage.objects;     create policy s_mat_read on storage.objects for select to authenticated using (bucket_id = 'materials');
 drop policy if exists s_mat_teacher on storage.objects;  create policy s_mat_teacher on storage.objects for insert to authenticated with check (bucket_id = 'materials' and is_teacher());
+
+-- ---------- Эрх (шинэ Supabase төслүүд хүснэгтэд API эрхийг автоматаар өгдөггүй) ----------
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+revoke all on public.kv_store from anon, authenticated;
