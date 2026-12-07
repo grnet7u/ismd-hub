@@ -9,11 +9,12 @@ import feed from './pages/feed.js';
 import chat from './pages/chat.js';
 import people from './pages/people.js';
 import settings from './pages/settings.js';
+import qrphone from './pages/qrphone.js'; // t2: утсаар QR ирц (сервер)
 
-export const PAGES = { home, schedule, rooms, attendance, teams, reports, feed, chat, people, settings };
+export const PAGES = { home, schedule, rooms, attendance, teams, reports, feed, chat, people, settings, qrphone };
 
 export const NAV = {
   student: ['home', 'schedule', 'rooms', 'attendance', 'teams', 'feed', 'chat', 'people'],
-  teacher: ['home', 'schedule', 'attendance', 'teams', 'reports', 'rooms', 'feed', 'chat', 'people'],
+  teacher: ['home', 'schedule', 'attendance', 'qrphone', 'teams', 'reports', 'rooms', 'feed', 'chat', 'people'],
   admin: ['settings', 'rooms', 'schedule', 'feed', 'people'],
 };
