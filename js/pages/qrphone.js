@@ -6,6 +6,7 @@
 import * as store from '../store.js';
 import { session, toast } from '../ui.js';
 import { esc } from '../util.js';
+import { requestLocation } from '../geolocation.js';
 
 const LS = 'ismd.qrphone.sessions';
 const saved = () => { try { return JSON.parse(localStorage.getItem(LS) || '[]'); } catch { return []; } };
@@ -20,15 +21,9 @@ async function api(body) {
   return j;
 }
 
-function getPos() {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) return reject(new Error('Хөтөч байршил тодорхойлж чадахгүй.'));
-    navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
-      () => reject(new Error('Байршил авч чадсангүй. Зөвшөөрөл өгөх эсвэл "байршил шалгахгүй"-г сонгоно уу.')),
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
-    );
-  });
+async function getScanBase() {
+  if (scanBase === null) scanBase = (await api({ action: 'origin' }).catch(() => ({}))).base || location.origin;
+  return scanBase;
 }
 
 const fmtT = (ts) => new Date(ts).toLocaleTimeString('mn-MN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
@@ -49,7 +44,7 @@ function startView() {
       <input type="number" id="qrad" value="150" min="20" max="5000"/>
       <label class="row small" style="margin-top:12px;gap:8px"><input type="checkbox" id="qloc" checked style="width:auto"/> Оюутны байршлыг шалгах (миний одоогийн байршлаас)</label>
       <div style="margin-top:14px"><button class="btn" id="qstart">QR ирц эхлүүлэх</button></div>
-      <div class="small muted" id="qmsg" style="margin-top:10px"></div>
+      <div class="small" id="qmsg" role="status" style="margin-top:10px"></div>
     </div>
     <div class="card"><h2>Сүүлийн сешнүүд</h2>
       ${list.length ? list.map((x) => `<div class="li"><div class="sp"><b>${esc(x.course)}</b><div class="small muted">${fmtD(x.createdAt)}</div></div><button class="btn sm sec" data-open="${esc(x.id)}">Нээх</button></div>`).join('') : '<div class="empty">Одоогоор сешн алга.</div>'}
@@ -95,18 +90,37 @@ function mount(root) {
     const sel = root.querySelector('#qcourse'), other = root.querySelector('#qother');
     sel.onchange = () => { other.style.display = sel.value === '__other' ? '' : 'none'; };
     root.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => showSession(b.dataset.open)));
-    root.querySelector('#qstart').onclick = async () => {
-      const msg = root.querySelector('#qmsg');
+    const start = root.querySelector('#qstart'), loc = root.querySelector('#qloc'), msg = root.querySelector('#qmsg');
+    const setLabel = () => { start.textContent = loc.checked ? 'Байршлаа шалгаад QR нээх' : 'QR ирц эхлүүлэх'; };
+    loc.onchange = () => { msg.textContent = ''; setLabel(); };
+    setLabel();
+    start.onclick = async () => {
       const course = sel.value === '__other' ? other.value.trim() : sel.value;
       if (!course) { toast('Хичээлийн нэрийг оруулна уу', 'bad'); return; }
+      const radius = Number(root.querySelector('#qrad').value);
+      start.disabled = true;
+      loc.disabled = true;
+      msg.style.color = '';
       try {
         let pos = null;
-        if (root.querySelector('#qloc').checked) { msg.textContent = 'Таны байршлыг тодорхойлж байна…'; pos = await getPos(); }
+        if (loc.checked) {
+          msg.textContent = 'Таны байршлыг тодорхойлж байна. Хөтөч асуувал Зөвшөөрөх дарна уу.';
+          pos = await requestLocation();
+          if (!/^https:\/\//i.test(await getScanBase())) {
+            throw new Error('Утасны QR холбоос HTTP байна. ISMD Hub-ийн HTTPS сайтаас байршлын шалгалттай QR нээнэ үү.');
+          }
+        }
         msg.textContent = 'Сешн үүсгэж байна…';
-        const r = await api({ action: 'create', course, radius: Number(root.querySelector('#qrad').value), lat: pos?.lat, lng: pos?.lng });
+        const r = await api({ action: 'create', course, radius, lat: pos?.lat, lng: pos?.lng });
         save([{ id: r.id, key: r.key, course, createdAt: Date.now() }, ...saved()]);
         showSession(r.id);
-      } catch (e) { msg.textContent = ''; toast(e.message, 'bad'); }
+      } catch (e) {
+        msg.style.color = 'var(--bad)';
+        msg.textContent = e.message;
+      } finally {
+        start.disabled = false;
+        loc.disabled = false;
+      }
     };
   }
 
@@ -117,7 +131,7 @@ function mount(root) {
       const r = await api({ action: 'token', id: c.id, key: c.key });
       const body = root.querySelector('#qbody');
       if (!r.open) { renderClosed(); return; }
-      if (scanBase === null) scanBase = (await api({ action: 'origin' }).catch(() => ({}))).base || location.origin;
+      await getScanBase();
       const url = `${scanBase}/scan.html?s=${encodeURIComponent(c.id)}&t=${encodeURIComponent(r.token)}`;
       if (!root.querySelector('#qr')) body.innerHTML = `<div class="qrbox"><div id="qr"></div></div><div class="timer" style="margin:12px 0 6px"><i id="qbar" style="width:100%"></i></div><div class="small muted"><span id="qsec">20</span> секундын дараа шинэ QR · <a id="qlink" target="_blank" rel="noreferrer">туршилтын холбоос</a></div>`;
       const box = root.querySelector('#qr');
