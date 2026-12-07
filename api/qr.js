@@ -64,7 +64,21 @@ async function records(id) {
   return Object.values(o).sort((a, b) => a.at - b.at);
 }
 
+/** QR-д орох сайтын хаяг: PUBLIC_BASE_URL, эсвэл localhost-оор нээсэн бол Mac-ийн LAN IP (утас хүрэх хаяг). */
+function baseUrl(req) {
+  if (process.env.PUBLIC_BASE_URL) return process.env.PUBLIC_BASE_URL.replace(/\/+$/, '');
+  const host = String(req.headers.host || '');
+  const [name, port] = host.split(':');
+  if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(name)) return null; // Vercel/LAN: хөтчийн хаяг зөв
+  const nets = Object.values(require('node:os').networkInterfaces()).flat();
+  const lan = nets.find((n) => n && n.family === 'IPv4' && !n.internal);
+  return lan ? `http://${lan.address}${port ? ':' + port : ''}` : null;
+}
+
 const actions = {
+  async origin(b, req) {
+    return { base: baseUrl(req) };
+  },
   async create(b) {
     const course = text(b.course, 80);
     if (!course) throw new E(400, 'Хичээлийн нэрийг оруулна уу.');
@@ -155,7 +169,7 @@ module.exports = async function handler(req, res) {
   const fn = Object.prototype.hasOwnProperty.call(actions, b.action) ? actions[b.action] : null;
   if (!fn) return res.status(400).json({ error: 'action буруу' });
   try {
-    return res.status(200).json(await fn(b));
+    return res.status(200).json(await fn(b, req));
   } catch (e) {
     if (e instanceof E) return res.status(e.code).json({ error: e.message });
     console.error('qr', e);

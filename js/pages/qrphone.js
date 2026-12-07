@@ -11,6 +11,7 @@ const LS = 'ismd.qrphone.sessions';
 const saved = () => { try { return JSON.parse(localStorage.getItem(LS) || '[]'); } catch { return []; } };
 const save = (list) => { try { localStorage.setItem(LS, JSON.stringify(list.slice(0, 30))); } catch {} };
 let currentId = null;
+let scanBase = null; // утас нээх хаяг (localhost биш)
 
 async function api(body) {
   const r = await fetch('/api/qr', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -67,6 +68,7 @@ function sessionView() {
         <button class="btn danger" id="qclose">Ирц хаах</button>
       </div>
       <div class="small muted" id="qstore" style="margin-top:10px"></div>
+      <div class="small muted" id="qlan" style="margin-top:6px"></div>
     </div>
     <div class="card">
       <h2>Ирсэн оюутнууд<span class="sub" id="qcount">0</span></h2>
@@ -115,13 +117,16 @@ function mount(root) {
       const r = await api({ action: 'token', id: c.id, key: c.key });
       const body = root.querySelector('#qbody');
       if (!r.open) { renderClosed(); return; }
-      const url = `${location.origin}/scan.html?s=${encodeURIComponent(c.id)}&t=${encodeURIComponent(r.token)}`;
+      if (scanBase === null) scanBase = (await api({ action: 'origin' }).catch(() => ({}))).base || location.origin;
+      const url = `${scanBase}/scan.html?s=${encodeURIComponent(c.id)}&t=${encodeURIComponent(r.token)}`;
       if (!root.querySelector('#qr')) body.innerHTML = `<div class="qrbox"><div id="qr"></div></div><div class="timer" style="margin:12px 0 6px"><i id="qbar" style="width:100%"></i></div><div class="small muted"><span id="qsec">20</span> секундын дараа шинэ QR · <a id="qlink" target="_blank" rel="noreferrer">туршилтын холбоос</a></div>`;
       const box = root.querySelector('#qr');
       box.innerHTML = '';
       if (window.QRCode) new window.QRCode(box, { text: url, width: 260, height: 260, correctLevel: window.QRCode.CorrectLevel.M });
       else box.textContent = url;
       root.querySelector('#qlink').href = url;
+      const lanNote = root.querySelector('#qlan');
+      if (lanNote) lanNote.textContent = scanBase.startsWith('http://') && scanBase !== location.origin ? `Утас Mac-тай нэг Wi-Fi-д байх ёстой (${scanBase}). http дээр утасны GPS ажиллахгүй тул локал туршилтад "байршил шалгах"-ыг унтраана уу.` : '';
       period = r.periodMs; deadline = Date.now() + r.nextChangeMs;
       rot = setTimeout(refreshQr, r.nextChangeMs + 150);
     } catch { rot = setTimeout(refreshQr, 3000); }
