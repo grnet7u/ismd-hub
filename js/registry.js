@@ -14,7 +14,7 @@ import moodle from './pages/moodle.js'; // t4
 export const PAGES = { home, schedule, rooms, attendance, teams, reports, feed, chat, people, settings, moodle };
 
 export const NAV = {
-  student: ['home', 'schedule', 'moodle', 'rooms', 'attendance', 'teams', 'feed', 'chat', 'people'],
-  teacher: ['home', 'schedule', 'attendance', 'teams', 'reports', 'rooms', 'feed', 'chat', 'people'],
+  student: ['home', 'schedule', 'moodle', 'rooms', 'attendance', 'teams', 'feed', 'chat', 'people', 'settings'],
+  teacher: ['home', 'schedule', 'attendance', 'teams', 'reports', 'rooms', 'feed', 'chat', 'people', 'settings'],
   admin: ['settings', 'rooms', 'schedule', 'feed', 'people'],
 };

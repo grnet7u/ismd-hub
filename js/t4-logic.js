@@ -67,3 +67,29 @@ export function normalizeTeachers(json) {
   });
   return { teachers, errors };
 }
+
+/**
+ * Өрөө нь танигдаагүй (online биш, room=null) бөгөөд тухайн өдөр/цагийн завсартай давхцах хичээлүүд.
+ * Эдгээр нь аль нэг "сул" гэж харагдсан өрөөнд орж байж магадгүй тул нуухгүй, ил харуулна.
+ */
+export function unknownRoomMeetings(sched = [], { day, from, to }) {
+  return sched
+    .filter((o) => !o.online && !o.room && o.day === day && o.s < to && o.e > from)
+    .sort((a, b) => a.s - b.s || String(a.code).localeCompare(String(b.code)));
+}
+
+/** Хуваарийн импортын тайлан: нийт, өрөө танигдаагүй, online, давхардсан мөр. */
+export function scheduleReport(list = []) {
+  const seen = new Set();
+  let dup = 0;
+  for (const o of list) {
+    const k = `${o.day}|${o.s}|${o.code}|${o.sec}|${o.room}`;
+    if (seen.has(k)) dup++; else seen.add(k);
+  }
+  return {
+    total: list.length,
+    unknownRoom: list.filter((o) => !o.online && !o.room).length,
+    online: list.filter((o) => o.online).length,
+    duplicates: dup,
+  };
+}
