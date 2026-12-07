@@ -34,9 +34,21 @@ function seedT2() {
   };
 }
 
+function seedV2(t) {
+  const now = Date.now();
+  t.posts.push(
+    { id: 'hp2', uid: 's1', text: 'MKT221-ийн кейс шинжилгээгээ дуусгалаа 🎉 Маргааш багтайгаа танилцуулна.', images: [], at: now - 3600e3 * 20, likes: ['s2', 's3', 's4'], comments: [{ uid: 's2', text: 'Амжилт!', at: now - 3600e3 * 19 }], saved: [] },
+    { id: 'hp3', uid: 's1', text: 'ISMD Hub-ийн демо дээр ажиллаж байна. QR ирц утсаар ажилладаг боллоо 📱', images: [], at: now - 3600e3 * 3, likes: ['s2'], comments: [], saved: [] },
+  );
+  t.ads.push({ id: 'ad4', uid: 's1', title: 'Excel, PowerBI-д туслана', body: 'Тайлан, dashboard хийхэд туслана. Оюутнуудад хямд.', category: 'services', price: '15,000₮ / цаг', location: 'Номын сан', contact: 'ISMD Hub чат', images: [], at: now - 3600e3 * 30 });
+  t.profiles.s1 = { bio: 'ИСМД-ийн оюутан · Өгөгдөл, UX-д дуртай ☕\nHackathon-ууд, баг ажиллагаа.', skills: ['Excel', 'Power BI', 'Figma', 'SQL', 'Python'], links: ['https://github.com/example'], ...(t.profiles.s1 || {}) };
+  t.seededV2 = true;
+}
+
 export function t2() {
   const s = get();
   if (!s.ext?.t2) update((st) => { (st.ext ||= {}).t2 = seedT2(); });
+  if (!get().ext.t2.seededV2) update((st) => seedV2(st.ext.t2));
   return get().ext.t2;
 }
 const mut = (fn) => update((st) => { (st.ext ||= {}); st.ext.t2 ||= seedT2(); fn(st.ext.t2, st); });
@@ -47,7 +59,7 @@ export function profileOf(uidv) {
   const u = s.users[uidv] || { name: 'Хэрэглэгч' };
   const p = t2().profiles[uidv] || {};
   const username = p.username || (u.code ? u.code.toLowerCase() : uidv);
-  return { uid: uidv, name: p.name || u.name, username, avatar: p.avatar || null, bio: p.bio || '', links: p.links || [], code: u.code || '', role: u.role, verified: u.role === 'teacher' };
+  return { uid: uidv, name: p.name || u.name, username, avatar: p.avatar || null, bio: p.bio || '', links: p.links || [], skills: p.skills || [], code: u.code || '', role: u.role, verified: u.role === 'teacher' };
 }
 export const saveProfile = (uidv, patch) => mut((t) => { t.profiles[uidv] = { ...(t.profiles[uidv] || {}), ...patch }; });
 
