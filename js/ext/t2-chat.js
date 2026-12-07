@@ -30,7 +30,8 @@ const CSS = `
 .mc-search input::placeholder{color:var(--dim)}
 .mc-pills{display:flex;gap:6px;padding:0 14px 10px}
 .mc-pill{border:1px solid var(--line);background:rgba(255,255,255,.04);color:#cbd5e1;border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px}
-.mc-pill.on{background:var(--vio);border-color:var(--vio);color:#fff}
+.mc-pill.on{background:#6d28d9;border-color:#6d28d9;color:#fff;box-shadow:0 6px 18px rgba(109,40,217,.45)}
+.mc-pill .c{background:#6d28d9!important;color:#fff}.mc-pill.on .c{background:rgba(255,255,255,.25)!important}
 .mc-pill .c{background:rgba(255,255,255,.18);border-radius:99px;padding:0 7px;font-size:11px}
 .mc-list{flex:1;overflow-y:auto;padding:2px 8px 10px}
 .mc-row{display:flex;align-items:center;gap:12px;padding:10px;border-radius:16px;cursor:pointer;width:100%;border:1px solid transparent;background:none;font:inherit;color:inherit;text-align:left}
@@ -40,10 +41,11 @@ const CSS = `
 .mc-row .p{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;margin-top:2px}
 .mc-row .p.unread{color:#fff;font-weight:700}
 .mc-row .r{display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:11.5px;color:var(--dim);flex-shrink:0}
-.mc-row .n{background:var(--vio);color:#fff;border-radius:99px;min-width:22px;height:22px;font-size:11.5px;font-weight:800;display:grid;place-items:center;padding:0 7px}
+.mc-row .r.u{color:#a78bfa;font-weight:700}
+.mc-row .n{background:#6d28d9;color:#fff;border-radius:99px;min-width:22px;height:22px;font-size:11.5px;font-weight:800;display:grid;place-items:center;padding:0 7px}
 .mc-avw{position:relative;flex-shrink:0}.mc-avw .on{position:absolute;right:1px;bottom:1px;width:12px;height:12px;border-radius:50%;background:#22c55e;border:2px solid var(--bg)}
-.mc-panel .t2-av{background:linear-gradient(135deg,#ff6a3d,#a855f7)}
-.mc-grp{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#0ea5e9,#7c3aed);color:#fff}
+
+.mc-grp{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#2e1065;color:#c4b5fd}
 .mc-head{display:flex;align-items:center;gap:10px;padding:12px 12px;border-bottom:1px solid var(--line);background:var(--pane)}
 .mc-head b{font-size:15px;display:block;color:#fff}.mc-head small{font-size:12px;color:var(--mut)}
 .mc-msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
@@ -104,7 +106,13 @@ function chatInfo(c) {
 }
 
 const GROUP = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6 6 0 0 1 3.5 5.5"/></svg>';
-function avatarOf(x, size = 48) { return x.dm ? avatarHtml(x.p, size) : `<span class="mc-grp" style="width:${size}px;height:${size}px">${GROUP}</span>`; }
+const AV_COLORS = ['#ec4899', '#14b8a6', '#f97316', '#8b5cf6', '#0ea5e9', '#22c55e', '#e11d48'];
+function colorAv(p, size) {
+  if (p.avatar) return avatarHtml(p, size);
+  const h = [...String(p.uid || p.name)].reduce((a, c) => a + c.charCodeAt(0), 0);
+  return `<span class="t2-av" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.4)}px;background:${AV_COLORS[h % AV_COLORS.length]}">${esc((p.name || '?').trim().split(/\s+/).pop()[0].toUpperCase())}</span>`;
+}
+function avatarOf(x, size = 48) { return x.dm ? colorAv(x.p, size) : `<span class="mc-grp" style="width:${size}px;height:${size}px">${GROUP}</span>`; }
 function when(ts) {
   const d = new Date(ts), now = new Date();
   if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString('mn-MN', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -125,7 +133,7 @@ function listView() {
       <button class="mc-row ${x.c.id === cur ? 'sel' : ''}" data-open="${esc(x.c.id)}">
         <span class="mc-avw">${avatarOf(x)}${x.on ? '<i class="on"></i>' : ''}</span>
         <span class="t"><b>${esc(x.p.name)}</b><span class="p ${x.n ? 'unread' : ''}">${x.last ? (x.last.uid === session.uid ? 'Та: ' : '') + esc(x.last.img && !x.last.text ? '🖼 Зураг' : x.last.text) : 'Мессеж алга'}</span></span>
-        <span class="r">${x.last ? when(x.last.at) : ''}${x.n ? `<span class="n">${x.n}</span>` : ''}</span>
+        <span class="r ${x.n ? 'u' : ''}">${x.last ? when(x.last.at) : ''}${x.n ? `<span class="n">${x.n}</span>` : ''}</span>
       </button>`).join('') || '<div class="mc-empty">Чат олдсонгүй.<br>✎ дарж шинэ чат эхлүүлээрэй.</div>'}</div>`;
 }
 
