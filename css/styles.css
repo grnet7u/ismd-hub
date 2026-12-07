@@ -15,7 +15,7 @@
   --card: #fff;
   --line: #e7e3d8;
   --text: #16203a;
-  --muted: #667085;
+  --muted: #5b6475;
   --r: 16px;
   --shadow: 0 1px 2px rgba(15, 31, 75, 0.06), 0 8px 24px rgba(15, 31, 75, 0.06);
   font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -176,23 +176,77 @@ table.t td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-a
 .modal.wide { max-width: 760px; }
 .modal-x { position: absolute; right: 12px; top: 10px; border: 0; background: transparent; font-size: 26px; color: var(--muted); }
 
-/* Mobile */
+/* Mobile (≤900px): sidebar → доод nav, 44px товч, хэвтээ scroll-гүй хуудас */
+img, canvas, video { max-width: 100%; height: auto; }
 @media (max-width: 900px) {
+  html, body { overflow-x: hidden; }
   .shell { grid-template-columns: 1fr; }
-  .side { position: fixed; bottom: 0; left: 0; right: 0; top: auto; height: auto; flex-direction: row; padding: 6px; z-index: 40; overflow-x: auto; gap: 2px; border-top: 1px solid var(--ink-2); }
+  .main { overflow-x: clip; }
+  .side {
+    position: fixed; bottom: 0; left: 0; right: 0; top: auto; height: auto; z-index: 40;
+    flex-direction: row; gap: 2px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none; border-top: 1px solid var(--ink-2);
+    box-shadow: 0 -6px 20px rgba(15, 31, 75, 0.18);
+  }
+  .side::-webkit-scrollbar { display: none; }
   .logo, .side-foot { display: none; }
-  .nav-i { flex-direction: column; gap: 2px; padding: 6px 12px; font-size: 11px; min-width: 66px; text-align: center; }
+  .nav-i {
+    flex: 0 0 auto; flex-direction: column; justify-content: center; gap: 3px; min-width: 68px; min-height: 52px;
+    padding: 6px 8px; font-size: 11px; line-height: 1.15; text-align: center; white-space: nowrap; scroll-snap-align: start;
+  }
   .nav-i .badge { position: absolute; top: 2px; right: 8px; margin: 0; }
-  .view { padding: 8px 14px 110px; }
-  .top { padding: 14px 14px 4px; }
-  .top h1 { font-size: 22px; }
+  .view { padding: 8px 14px calc(96px + env(safe-area-inset-bottom)); }
+  .top { padding: 14px 14px 4px; gap: 10px; }
+  .top h1 { font-size: 22px; flex-basis: 100%; }
   .ribbon { padding: 6px 14px; }
   .g2, .g3, .g4 { grid-template-columns: 1fr; }
+  .card { overflow-wrap: anywhere; }
+  .li > * { min-width: 0; }
+  .row.wrap > *, .composer > * { min-width: 0; }
+  table.t { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+  .tbl-wrap, .sg { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .chat { grid-template-columns: 1fr; height: auto; }
   .chat-list { max-height: 180px; border-right: 0; border-bottom: 1px solid var(--line); }
   .msgs { min-height: 300px; max-height: 50vh; }
-  .pop { right: 12px; }
+  .msg { max-width: 88%; }
+  .pop { right: 12px; left: 12px; width: auto; top: 110px; }
+  #toasts { bottom: calc(84px + env(safe-area-inset-bottom)); width: calc(100vw - 24px); }
+  .qrbox { max-width: 100%; }
+  .modal { padding: 20px 16px; }
+
+  /* Хүрэлтийн хэмжээ ≥ 44px */
+  .btn, .btn.sm, .btn.ghost, .seg button, .bell, .modal-x, .composer .btn.sec,
+  input[type='text'], input[type='search'], input[type='file'], input[type='number'], input[type='date'],
+  input[type='time'], input[type='email'], input[type='url'], input:not([type]), select, textarea { min-height: 44px; }
+  .btn.sm { padding: 8px 14px; }
+  .seg button { padding: 8px 14px; }
+  .bell, .modal-x { min-width: 44px; }
+  .chk { position: relative; }
+  .chk::after { content: ''; position: absolute; inset: -11px; }
+  input, select, textarea { font-size: 16px; } /* iOS-ийн автомат томруулалтаас сэргийлнэ */
 }
+@media (max-width: 400px) {
+  .view { padding-left: 10px; padding-right: 10px; }
+  .top { padding: 10px 10px 4px; }
+  .top h1 { font-size: 20px; }
+  .ribbon { padding: 5px 10px; font-size: 11.5px; }
+  .card { padding: 14px 12px; border-radius: 14px; }
+  .hero { padding: 18px 14px; border-radius: 16px; }
+  .hero h2 { font-size: 19px; }
+  .hero .big { font-size: 17px; }
+  .grid { gap: 12px; }
+  .seg button { padding: 8px 10px; font-size: 12.5px; }
+  .nav-i { min-width: 62px; padding: 6px 6px; }
+  .token { font-size: 24px; letter-spacing: 0.12em; }
+  .stat { font-size: 24px; }
+  .modal-wrap { padding: 8px; }
+}
+
+/* Focus (keyboard) — P1 */
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.side :focus-visible, .hero :focus-visible { outline-color: #fff; }
+.nav-i:focus-visible { outline-offset: -3px; }
 
 #alist .li { flex-wrap: wrap; }
 #alist .li .sp { min-width: 140px; }
