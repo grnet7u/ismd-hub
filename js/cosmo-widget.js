@@ -53,7 +53,7 @@ const CSS = `
 @keyframes cw-pulse{50%{transform:scale(1.08)}}
 .cw-btn svg{width:20px;height:20px}
 .cw-speaking .cw-head img{animation:cw-pulse .6s infinite}
-@media (max-width:520px){.cw-panel{right:12px;bottom:92px;height:70vh}.cw-fab{right:12px;bottom:12px;width:60px;height:60px}}
+@media (max-width:900px){.cw-fab{bottom:86px;right:12px;width:58px;height:58px}.cw-panel{right:12px;bottom:154px;height:min(520px,calc(100vh - 180px))}}
 `;
 
 const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg>';
