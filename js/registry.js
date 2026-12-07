@@ -9,11 +9,12 @@ import feed from './pages/feed.js';
 import chat from './pages/chat.js';
 import people from './pages/people.js';
 import settings from './pages/settings.js';
+import moodle from './pages/moodle.js'; // t4
 
-export const PAGES = { home, schedule, rooms, attendance, teams, reports, feed, chat, people, settings };
+export const PAGES = { home, schedule, rooms, attendance, teams, reports, feed, chat, people, settings, moodle };
 
 export const NAV = {
-  student: ['home', 'schedule', 'rooms', 'attendance', 'teams', 'feed', 'chat', 'people'],
+  student: ['home', 'schedule', 'moodle', 'rooms', 'attendance', 'teams', 'feed', 'chat', 'people'],
   teacher: ['home', 'schedule', 'attendance', 'teams', 'reports', 'rooms', 'feed', 'chat', 'people'],
   admin: ['settings', 'rooms', 'schedule', 'feed', 'people'],
 };

@@ -1,0 +1,69 @@
+// Track 4 — feed/chat/багшийн лавлахын цэвэр функцүүд (DOM, store-гүй → node:test-ээр шалгагдана).
+
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2MB
+// localStorage ихэнх хөтөчид ~5M тэмдэгт. Аюулгүйн нөөц үлдээнэ.
+export const STORAGE_SOFT_LIMIT = 4_500_000;
+
+/** Чатад илгээх файлыг шалгах. Буцаах: null (зөв) эсвэл алдааны текст. */
+export function validateImage(file) {
+  if (!file) return 'Файл сонгогдоогүй байна.';
+  if (!/^image\//.test(file.type || '')) return 'Зөвхөн зураг (jpg, png, …) илгээнэ.';
+  if (file.size > MAX_IMAGE_BYTES) {
+    const mb = (file.size / 1024 / 1024).toFixed(1);
+    return `Зураг хэт том байна (${mb}MB). 2MB-аас бага зураг сонгоно уу.`;
+  }
+  return null;
+}
+
+/** localStorage-д `addChars` тэмдэгт нэмэхэд багтах эсэх. */
+export function fitsStorage(usedChars, addChars, limit = STORAGE_SOFT_LIMIT) {
+  return usedChars + addChars <= limit;
+}
+
+/**
+ * Нийтлэлийг хэрэглэгч харж болох эсэх (store.canSee-ийн нэмэлт хамгаалалт).
+ * Багийн нийтлэл: зөвхөн тухайн багийн гишүүн, курсын багш, админ.
+ * Курсын нийтлэл: оюутан бол тухайн курсын аль нэг багт байгаа эсвэл курст бүртгэлтэй (demo-д бүх оюутан курст бүртгэлтэй).
+ */
+export function canSeePost(post, user, teams = []) {
+  if (!post || !user) return false;
+  if (user.role === 'admin' || post.scope === 'all') return true;
+  if (post.scope === 'team') {
+    const t = teams.find((x) => x.id === post.target);
+    if (!t) return false;
+    if (user.role === 'teacher') return true; // demo: t1 бүх багийн багш
+    return t.members.some((m) => m.sid === user.id);
+  }
+  if (post.scope === 'course') return user.role === 'teacher' || user.role === 'student';
+  return false;
+}
+
+/** Чатын гишүүн эсэх. */
+export const isChatMember = (chat, uid) => !!chat && Array.isArray(chat.members) && chat.members.includes(uid);
+
+/**
+ * private/teachers.json-ийг шалгаж цэвэрлэх. Схем: docs/teachers.schema.md
+ * Буцаах: { teachers: [...], errors: [...] }
+ */
+export function normalizeTeachers(json) {
+  const errors = [];
+  const arr = Array.isArray(json) ? json : Array.isArray(json?.teachers) ? json.teachers : null;
+  if (!arr) return { teachers: [], errors: ['teachers.json буруу бүтэцтэй (массив хүлээж байсан).'] };
+  const teachers = [];
+  arr.forEach((t, i) => {
+    if (!t || typeof t.name !== 'string' || !t.name.trim()) { errors.push(`#${i + 1}: name алга`); return; }
+    const str = (v, n = 120) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+    teachers.push({
+      id: str(t.id, 40) || 'pt' + (i + 1),
+      role: 'teacher',
+      name: str(t.name),
+      position: str(t.position),
+      degree: str(t.degree),
+      interests: Array.isArray(t.interests) ? t.interests.filter((x) => typeof x === 'string').slice(0, 8).map((x) => x.slice(0, 60)) : [],
+      email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str(t.email)) ? str(t.email) : '',
+      room: str(t.room, 20) || null,
+      phone: str(t.phone, 20),
+    });
+  });
+  return { teachers, errors };
+}

@@ -4,3 +4,5 @@
 Формат: `- [ ] [track N → track M] юу хэрэгтэй, яагаад`
 
 - [ ] [track 3 → track 1] `css/` дотор ирцийн QR хэсгийн responsive засвар хэрэгтэй (жишээ)
+- [ ] [track 4 → track 1] `js/util.js` ICONS-д `moodle` дүрс нэмэх (шинэ "Moodle" цэсний дүрс одоо хоосон). Жишээ нь `moodle: ICONS.schedule`-тэй ижил svg
+- [ ] [track 4 → track 2] `store.js` persist(): localStorage дүүрэх (QuotaExceededError) үед чимээгүй алгасахын оронд `false` буцаах эсвэл event гаргах. t4 одоогоор урьдчилж шалгаж, toast харуулдаг
