@@ -1,6 +1,7 @@
 import * as store from '../store.js';
 import { session, toast } from '../ui.js';
 import { esc, icon, ago } from '../util.js';
+import { canSeePost } from '../t4-logic.js';
 
 const SCOPE = { all: 'Бүх ISMD', course: 'Курс', team: 'Баг' };
 
@@ -22,10 +23,11 @@ function composerHtml() {
 function postsHtml() {
   const s = store.get();
   const u = session.uid;
-  const list = s.posts.filter((p) => store.canSee(p, u));
+  const me = s.users[u];
+  const list = s.posts.filter((p) => store.canSee(p, u) && canSeePost(p, me, s.teams));
   if (!list.length) return '<div class="empty">Мэдээ алга</div>';
   return list.map((p) => {
-    const a = s.users[p.uid];
+    const a = s.users[p.uid] || { name: '?', role: '' };
     const tgt = p.scope === 'team' ? s.teams.find((t) => t.id === p.target)?.name : p.target;
     const kind = p.kind === 'grade' ? '<span class="chip ok">Дүн орлоо</span>' : p.kind === 'notice' ? '<span class="chip warn">Зарлал</span>' : '';
     return `<div class="post"><div class="row"><div class="avatar">${esc(a.name[0])}</div>
@@ -53,9 +55,12 @@ export default {
         if (!text) return;
         const [scope, target] = root.querySelector('#pscope').value.split(':');
         const kind = root.querySelector('#pkind')?.value || 'post';
+        if (!canSeePost({ scope, target }, store.get().users[session.uid], store.get().teams)) { toast('Та энэ хүрээнд нийтлэх эрхгүй', 'bad'); return; }
+        const before = localStorage.getItem('ismd.v1')?.length || 0;
         store.addPost(session.uid, { scope, target: target || null, kind, text });
         root.querySelector('#ptext').value = '';
-        toast('Нийтлэгдлээ', 'ok');
+        if ((localStorage.getItem('ismd.v1')?.length || 0) <= before) toast('Анхаар: хадгалах зай дүүрсэн тул нийтлэл зөвхөн энэ tab-д харагдана', 'bad');
+        else toast('Нийтлэгдлээ', 'ok');
       });
     };
     const bindP = () => root.querySelectorAll('[data-like]').forEach((b) => b.addEventListener('click', () => store.toggleLike(session.uid, b.dataset.like)));

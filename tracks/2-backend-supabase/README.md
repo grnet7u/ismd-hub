@@ -41,7 +41,7 @@ Pitch 16:30, merge freeze 15:30 → ~1.5 цаг. `store.js`-ийг бүтнээ�
    - **`service_role` түлхүүрийг frontend-д, repo-д, чатад хэзээ ч бүү тавь.** Зөвхөн `anon` (publishable) түлхүүр frontend-д орно, аюулгүй байдал RLS-ээр.
 4. `.gitignore`-д `js/config.local.js` нэмэх, `js/config.js` нь config.local.js-ийг `try { await import() } catch {}`-аар сайн дураар ачаална (байхгүй бол `null` → localStorage горим).
 
-### P1 (15:30 гэхэд)
+### P1 (15:30 гэхэд) — #7 хийгдсэн; #5 зөвхөн `all` мэдээ (хуурамч client-ээр тестлэсэн, бодитоор туршаагүй); startSync нь store.init-ээс дуудагдана; #6 (нэвтрэх товч) Track 1-ээс хүссэн
 5. **`js/sync/supabase.js`**: config байвал л идэвхжинэ. Нэвтрэлт (magic link/email OTP) → `profiles` → Realtime-ээр `posts`, `messages`, `attendance_records` синк. Тест: 2 браузер tab-аар нэг бичлэг хоёуланд харагдах.
 6. **Нэвтрэх UI-ийн тусгаарлалт**: одоогийн "дүр сэлгэгч" нь demo mode-д л харагдана. Supabase mode-д бодит нэвтрэлт. (UI засварыг `tracks/REQUESTS.md`-ээр Track 1-ээс хүс.)
 7. `tests/t2-store.test.mjs`: store-ийн нийтийн интерфэйс хэвээр байгааг шалгах (бүх экспорт байгаа, `sendMessage` img параметртэй, `state.ext` migration).
@@ -53,9 +53,9 @@ Pitch 16:30, merge freeze 15:30 → ~1.5 цаг. `store.js`-ийг бүтнээ�
 ## Хүлээн авах шалгуур
 - [ ] `schema.sql`, `rls.sql` Supabase SQL editor-д алдаагүй ажиллана (**та өөрөө туршсан бол л "ажилласан" гэж бич**; туршаагүй бол "туршаагүй" гэж ил бич).
 - [ ] RLS-ийн шалгалт: 2 тестийн хэрэглэгчээр "бусдын чат уншиж болохгүй" гэдгийг нотол (SQL query-ээр).
-- [ ] Config байхгүй үед апп яг одоогийнхоор ажиллана (pitch-ийн замд өөрчлөлт 0).
-- [ ] `store.js` нийтийн интерфэйс хэвээр, `npm run check && npm test` ногоон.
-- [ ] Репод нууц түлхүүр, бодит хувийн өгөгдөл 0.
+- [x] Config байхгүй үед апп яг одоогийнхоор ажиллана (pitch-ийн замд өөрчлөлт 0).
+- [x] `store.js` нийтийн интерфэйс хэвээр, `npm run check && npm test` ногоон.
+- [x] Репод нууц түлхүүр, бодит хувийн өгөгдөл 0. (2026-12-07 14:2x: main + t2 салбар, бүх түүх — API/JWT/service_role/private key загвар 0; .env, config.local.js, private/, *.xlsx gitignored; имэйл зөвхөн example.com/ufe.edu.mn)
 
 ## Төлөв
-- [ ] P0 1  - [ ] P0 2  - [ ] P0 3  - [ ] P0 4
+- [x] P0 1  - [x] P0 2  - [x] P0 3  - [x] P0 4 — локал Postgres 17 + stub auth/storage дээр туршсан; **бодит Supabase төсөл дээр туршаагүй** (`supabase/README.md`-ийн "Туршилтын төлөв").

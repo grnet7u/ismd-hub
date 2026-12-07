@@ -1,6 +1,8 @@
 import * as store from '../store.js';
 import { session, toast } from '../ui.js';
 import { esc, icon, initials } from '../util.js';
+import { validateImage, fitsStorage, isChatMember } from '../t4-logic.js';
+import { storageUsedChars } from '../ext/t4.js';
 
 let cur = null;
 
@@ -37,6 +39,7 @@ function msgsHtml() {
   const s = store.get();
   const u = session.uid;
   if (!cur) return '<div class="empty" style="margin:auto">Чат сонгоно уу</div>';
+  if (!isChatMember(s.chats[cur], u)) return '<div class="empty" style="margin:auto">Та энэ чатын гишүүн биш</div>';
   const ms = store.messagesOf(cur);
   if (!ms.length) return '<div class="empty" style="margin:auto">Эхний мессежээ бичээрэй</div>';
   return ms.map((m) => `<div class="msg ${m.uid === u ? 'me' : ''}"><small>${m.uid === u ? 'Та' : esc(s.users[m.uid]?.name || '')}${s.users[m.uid]?.role === 'teacher' ? ' · багш' : ''}</small>${m.img ? `<img src="${esc(m.img)}" alt="зураг" style="max-width:100%;border-radius:10px;display:block;margin:4px 0"/>` : ''}${esc(m.text)}</div>`).join('');
@@ -80,7 +83,7 @@ export default {
       e.preventDefault();
       const i = root.querySelector('#cin');
       const t = i.value.trim();
-      if (!t || !cur) return;
+      if (!t || !cur || !isChatMember(store.get().chats[cur], session.uid)) return;
       i.value = '';
       store.sendMessage(session.uid, cur, t);
     });
@@ -88,7 +91,13 @@ export default {
     root.querySelector('#cfile').addEventListener('change', async (e) => {
       const f = e.target.files[0]; e.target.value = '';
       if (!f || !cur) return;
-      try { store.sendMessage(session.uid, cur, '', await shrink(f)); } catch { toast('Зургийг уншиж чадсангүй', 'bad'); }
+      const err = validateImage(f);
+      if (err) { toast(err, 'bad'); return; }
+      let data;
+      try { data = await shrink(f); } catch { toast('Зургийг уншиж чадсангүй', 'bad'); return; }
+      if (!fitsStorage(storageUsedChars(), data.length)) { toast('Хадгалах зай дүүрсэн байна. Demo өгөгдлийг шинэчлэх эсвэл хуучин зураг устгана уу.', 'bad'); return; }
+      try { store.sendMessage(session.uid, cur, '', data); } catch { toast('Зураг илгээж чадсангүй', 'bad'); return; }
+      if (!(localStorage.getItem('ismd.v1') || '').includes(data.slice(-64))) toast('Анхаар: зураг хадгалагдсангүй (зай дүүрсэн), зөвхөн энэ tab-д харагдана', 'bad');
     });
     bindList();
     markIfUnread();
