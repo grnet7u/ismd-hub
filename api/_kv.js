@@ -2,6 +2,7 @@
  * Жижиг key-value давхарга (npm сангүй).
  * - Vercel дээр: Storage → Upstash for Redis холбоход KV_REST_API_URL / KV_REST_API_TOKEN
  *   (эсвэл UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN) автоматаар нэмэгдэнэ → өгөгдөл байнга хадгалагдана.
+ * - Эсвэл Supabase: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY (supabase/schema.sql-ийн kv_store хүснэгт). Түрүүлж шалгагдана.
  * - Тохиргоогүй үед: серверийн санах ой (локал `npm run dev`-д хангалттай; Vercel дээр instance солигдвол алдагдана).
  * Файлын нэр `_`-ээр эхэлсэн тул Vercel үүнийг API endpoint болгохгүй.
  */
@@ -13,7 +14,37 @@ function remote() {
   return url && token ? { url, token } : null;
 }
 
+/* ---- Supabase (PostgREST) хувилбар: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY (зөвхөн сервер талд) ---- */
+function supa() {
+  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return url && key ? { url: url.replace(/\/+$/, '') + '/rest/v1/kv_store', key } : null;
+}
+async function sb(method, query, body, prefer) {
+  const s = supa();
+  const res = await fetch(`${s.url}${query}`, {
+    method,
+    headers: { apikey: s.key, authorization: `Bearer ${s.key}`, 'content-type': 'application/json', ...(prefer ? { prefer } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const txt = await res.text();
+  if (!res.ok) throw new Error('Supabase KV: ' + res.status + ' ' + txt.slice(0, 160));
+  return txt ? JSON.parse(txt) : null;
+}
+const enc = encodeURIComponent;
+async function supaCmd([op, key, ...a]) {
+  switch (op) {
+    case 'GET': { const r = await sb('GET', `?k=eq.${enc(key)}&f=eq.&select=v`); return r[0]?.v ?? null; }
+    case 'SET': await sb('POST', '?on_conflict=k,f', [{ k: key, f: '', v: String(a[0]) }], 'resolution=merge-duplicates'); return 'OK';
+    case 'HSETNX': { const r = await sb('POST', '?on_conflict=k,f', [{ k: key, f: String(a[0]), v: String(a[1]) }], 'resolution=ignore-duplicates,return=representation'); return r.length ? 1 : 0; }
+    case 'HSET': await sb('POST', '?on_conflict=k,f', [{ k: key, f: String(a[0]), v: String(a[1]) }], 'resolution=merge-duplicates'); return 1;
+    case 'HDEL': await sb('DELETE', `?k=eq.${enc(key)}&f=eq.${enc(a[0])}`); return 1;
+    case 'HGETALL': { const r = await sb('GET', `?k=eq.${enc(key)}&f=neq.&select=f,v`); return r.flatMap((x) => [x.f, x.v]); }
+    default: throw new Error('KV op ' + op);
+  }
+}
+
 async function cmd(...args) {
+  if (supa()) return supaCmd(args);
   const r = remote();
   if (!r) return memCmd(args);
   const res = await fetch(r.url, {
@@ -44,7 +75,8 @@ function memCmd([op, key, ...a]) {
 const pairs = (flat) => { const o = {}; for (let i = 0; i < (flat || []).length; i += 2) o[flat[i]] = flat[i + 1]; return o; };
 
 module.exports = {
-  persistent: () => !!remote(),
+  persistent: () => !!(supa() || remote()),
+  backend: () => (supa() ? 'supabase' : remote() ? 'upstash' : 'memory'),
   get: async (k) => { const v = await cmd('GET', k); return v ? JSON.parse(v) : null; },
   set: (k, v) => cmd('SET', k, JSON.stringify(v)),
   hsetnx: async (k, f, v) => Number(await cmd('HSETNX', k, f, JSON.stringify(v))) === 1,
