@@ -254,3 +254,12 @@ create policy chat_images_read on storage.objects for select to authenticated
   using (bucket_id = 'chat-images' and public.in_chat((storage.foldername(name))[1]));
 create policy chat_images_upload on storage.objects for insert to authenticated
   with check (bucket_id = 'chat-images' and public.in_chat((storage.foldername(name))[1]));
+
+-- ---------- 6. Realtime: publish posts (RLS still filters what each client receives) ----------
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'posts') then
+    alter publication supabase_realtime add table public.posts;
+  end if;
+end $$;

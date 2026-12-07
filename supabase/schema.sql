@@ -139,7 +139,7 @@ create table if not exists public.posts (
   author_id uuid not null references public.profiles (id) on delete cascade,
   scope text not null check (scope in ('all', 'course', 'team')),
   target text,                                 -- course code or team id
-  kind text not null default 'post' check (kind in ('post', 'notice')),
+  kind text not null default 'post' check (kind in ('post', 'notice', 'grade')),  -- grade = "grades posted in infosys" notice, never a grade value
   text text not null check (length(text) > 0),
   created_at timestamptz not null default now(),
   check ((scope = 'all') = (target is null))

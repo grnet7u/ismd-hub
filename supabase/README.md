@@ -1,6 +1,6 @@
 # Supabase тохиргоо (Track 2)
 
-Апп default-оор **localStorage demo горимд** ажиллана. Доорх алхмууд нь нэмэлт, Supabase горимд зориулсан. Бодит синк (`js/sync/supabase.js`) **хараахан хийгдээгүй** (P1).
+Апп default-оор **localStorage demo горимд** ажиллана. Доорх алхмууд нь нэмэлт, Supabase горимд зориулсан. Синк (`js/sync/supabase.js`): одоогоор **зөвхөн `scope='all'` мэдээ** хоёр чиглэлд (local → DB, DB → Realtime → store). Курс/баг/чатын синк хийгдээгүй (demo id-ууд DB-д байхгүй).
 
 > **`service_role` / `sb_secret_` түлхүүрийг frontend-д, repo-д, чатад хэзээ ч бүү тавь.** Frontend-д зөвхөн `anon` (publishable) түлхүүр орно. Аюулгүй байдлыг RLS хангана. `js/config.js` нь secret түлхүүр илрүүлбэл Supabase-ийг унтрааж, console-д алдаа бичнэ.
 
@@ -11,6 +11,7 @@
 | 3 | Auth → Providers → Email (magic link/OTP). `@ufe.edu.mn` шаардлагыг `rls.sql`-ийн `handle_new_user` trigger хэрэгжүүлнэ: өөр домэйнтэй бол бүртгэл алдаа өгнө. | Track 2 |
 | 4 | Анхны админ: тухайн хүн нэвтэрсний дараа SQL Editor-т `update public.profiles set role='admin' where email='...@ufe.edu.mn';`. Багшийн дүрийг админ олгоно. Хэрэглэгч өөрийн `role`, `student_code`, `email`-ийг өөрчилж чадахгүй. | Админ |
 | 5 | Storage: `chat-images` **private** bucket ба policy-г `rls.sql` үүсгэнэ. Файлын зам: `<chat_id>/<file>`. Зөвхөн чатын гишүүн уншиж, оруулна. Dashboard → Storage-аас bucket `Public` **биш** эсэхийг шалга. | Track 2 |
+| 6a | Auth → URL Configuration → Redirect URLs-д `http://localhost:3000` (болон deploy URL) нэм (magic link буцаж ирэх хаяг). | Track 2 |
 | 6 | `js/config.local.js` (gitignored) үүсгэ: `window.ISMD_CONFIG = { supabaseUrl: 'https://<ref>.supabase.co', supabaseAnonKey: '<anon/publishable key>' };` | Тохиргоо хийж буй хүн бүр |
 
 ## Хандалтын дүрэм (товч)
@@ -32,3 +33,8 @@
   - s1 өөрийгөө admin болгох → татгалзсан; багш бусдын `role`-ийг өөрчилж чадаагүй (0 мөр)
   - `anon` → `profiles` унших эрхгүй
 - Бодит Supabase-ийн GoTrue/Storage-тай яг ижил ажиллана гэж батлагдаагүй. Бодит төсөл дээр 2-р алхмыг ажиллуулсны дараа энэ хэсгийг шинэчил.
+
+## Синкийг гараар турших (бодит төсөл бэлэн болсны дараа)
+1. `config.local.js` тавиад `npm run dev`. Track 1 `app.js`-д `startSync()`-ийг дуудтал console-оос: `(await import('/js/sync/supabase.js')).signIn('you@ufe.edu.mn')` → имэйлийн линк → `(await import('/js/sync/supabase.js')).startSync()`.
+2. 2 өөр браузерт (2 хэрэглэгч) "Бүх ISMD"-д нийтлэл бич → нөгөөд нь гарч ирэх ёстой.
+- Синкийн логик нь хуурамч client-ээр тестлэгдсэн (`tests/t2-sync.test.mjs`). **Бодит Supabase/Realtime-тэй туршаагүй.**
