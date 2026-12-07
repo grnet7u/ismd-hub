@@ -32,7 +32,51 @@ export function importIcs(uid, text) {
     x.moodle[uid] = res.byUid;
   });
   notifyUpcoming(uid);
+  saveMoodle(uid); // бүртгэлтэй бол серверт хадгална (await хийхгүй — UI-г саатуулахгүй)
   return { added: res.added, updated: res.updated, errors, total: Object.keys(res.byUid).length };
+}
+
+// ---------- Серверт хадгалах (бүртгэлтэй хэрэглэгч; demo бол зөвхөн энэ хөтөчид) ----------
+export const moodleSync = { state: 'local', savedAt: null, error: '' }; // 'local' | 'saving' | 'saved' | 'error'
+
+async function moodleApi(body) {
+  const r = await fetch('/api/moodle', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, token: session.token }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `Алдаа (${r.status})`);
+  return j;
+}
+
+/** Хэрэглэгчийн бүх Moodle үйл явдлыг серверт хадгална. */
+export async function saveMoodle(uid) {
+  if (!session.token || uid !== session.uid) return false;
+  moodleSync.state = 'saving';
+  try {
+    const events = Object.values(store.get()?.ext?.t4?.moodle?.[uid] || {});
+    const r = await moodleApi({ action: 'save', events });
+    Object.assign(moodleSync, { state: 'saved', savedAt: r.savedAt, error: '' });
+    return true;
+  } catch (e) {
+    Object.assign(moodleSync, { state: 'error', error: e.message });
+    return false;
+  }
+}
+
+/** Серверээс татаж локалтай нэгтгэнэ (өөр төхөөрөмж/хөтчөөс оруулсныг авчирна). Локалд илүү байвал буцааж хадгална. */
+export async function loadMoodle(uid) {
+  if (!session.token || uid !== session.uid) return false;
+  try {
+    const r = await moodleApi({ action: 'list' });
+    const local = store.get()?.ext?.t4?.moodle?.[uid] || {};
+    const remote = Object.fromEntries((r.events || []).map((e) => [e.uid, e]));
+    const extraLocal = Object.keys(local).some((k) => !remote[k]);
+    store.update((s) => { const x = t4(s); x.moodle[uid] = { ...local, ...remote }; });
+    Object.assign(moodleSync, { state: 'saved', savedAt: r.savedAt, error: '' });
+    if (extraLocal) await saveMoodle(uid);
+    return true;
+  } catch (e) {
+    Object.assign(moodleSync, { state: 'error', error: e.message });
+    return false;
+  }
 }
 
 export function notifyUpcoming(uid, days = 3) {
@@ -51,6 +95,7 @@ export function notifyUpcoming(uid, days = 3) {
 
 export function clearMoodle(uid) {
   store.update((s) => { const x = t4(s); delete x.moodle[uid]; delete x.notified[uid]; });
+  if (session.token && uid === session.uid) moodleApi({ action: 'clear' }).catch(() => {});
 }
 
 /** localStorage-д одоо ашиглагдаж буй тэмдэгтийн тоо (ойролцоо). */

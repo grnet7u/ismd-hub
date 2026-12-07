@@ -97,3 +97,33 @@ export function scheduleReport(list = []) {
     duplicates: dup,
   };
 }
+
+// ---------- Хуанли (Moodle + багшийн даалгавар) ----------
+/** Тухайн огнооны долоо хоногийн Даваа (00:00). */
+export function mondayOf(d) {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+  return x;
+}
+const dkey = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+
+/**
+ * Хуанлид харуулах нэгдсэн жагсаалт: { id, kind: 'moodle'|'task', title, code, at, end, allDay, done, ev }.
+ * moodle: Moodle .ics үйл явдлууд (бүтэн объект — дэлгэрэнгүйд хэрэгтэй), tasks: deadlines()-ийн мөрүүд.
+ */
+export function calendarItems(moodle = [], tasks = []) {
+  const m = moodle.filter((e) => e && e.start && !Number.isNaN(Date.parse(e.start))).map((e) => ({
+    id: 'm:' + e.uid, kind: 'moodle', title: e.title || '(гарчиггүй)', code: e.course || 'Moodle',
+    at: Date.parse(e.start), end: e.end ? Date.parse(e.end) : null, allDay: !!e.allDay, done: false, ev: e,
+  }));
+  const t = tasks.filter((x) => x.source !== 'Moodle' && Number.isFinite(x.at)).map((x) => ({
+    id: 't:' + x.id, kind: 'task', title: x.title, code: x.code, at: x.at, end: null, allDay: false, done: !!x.done, ev: x,
+  }));
+  return [...m, ...t].sort((a, b) => a.at - b.at);
+}
+
+/** Тухайн өдрийн зүйлс (эхлэх цагаар). */
+export function itemsOn(items, date) {
+  const k = dkey(date);
+  return items.filter((i) => dkey(new Date(i.at)) === k);
+}

@@ -624,3 +624,18 @@ button.chip.dark { cursor: pointer; }
 
 .course-name { color: var(--course-color); }
 [data-theme='dark'] .course-name { color: var(--text); color: color-mix(in srgb, var(--course-color) 55%, white); }
+
+/* Track 4 — сарын хуанли (Moodle + даалгавар) */
+.cal-m { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal-h { font-size: 11px; font-weight: 800; letter-spacing: .06em; color: var(--muted); text-align: center; padding: 4px 0; }
+.cal-d { min-height: 104px; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 6px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cal-d.out { opacity: .45; }
+.cal-d.on { border-color: var(--ink); }
+.cal-n { align-self: flex-start; border: 0; background: none; font: inherit; font-weight: 800; font-size: 13px; padding: 2px 6px; border-radius: 8px; cursor: pointer; color: inherit; }
+.cal-d.on .cal-n { background: var(--ink); color: #fff; }
+.cal-i { display: block; width: 100%; text-align: left; border: 0; border-radius: 8px; padding: 3px 6px; font: inherit; font-size: 11px; line-height: 1.3; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--pink); color: #141414; }
+.cal-i.task { background: var(--yellow); }
+.cal-i span { font-weight: 800; }
+.cal-more { border: 0; background: none; font: inherit; font-size: 11px; color: var(--muted); text-align: left; cursor: pointer; padding: 0 6px; }
+.d-wk .e.done { opacity: .5; text-decoration: line-through; }
+@media (max-width: 700px) { .cal-d { min-height: 64px; padding: 4px; } .cal-i { font-size: 0; padding: 0; height: 6px; } .cal-i span { display: none; } .cal-more { font-size: 10px; } }
