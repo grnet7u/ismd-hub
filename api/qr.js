@@ -3,7 +3,9 @@
  *   { action, ... } → JSON
  *
  * Багш (сешн үүсгэсэн хөтөч): create → { id, key }. Цаашид key-ээр: token, list, close, manual, remove.
- * Оюутан (утас): start { id, t } → { ticket } ;  submit { ticket, code, name, lat, lng, accuracy, deviceId }.
+ * Оюутан (утас): start { id, t } → { ticket } ;  submit { ticket, authToken, lat, lng, accuracy, noLocation?, deviceId }.
+ * - Код, нэрийг оюутны НЭВТЭРСЭН ПРОФАЙЛААС (/api/auth token) авна; гараар бичсэнийг хүлээж авахгүй.
+ * - Нэг профайл нэг сешнд нэг л удаа (профайлын id болон оюутны кодоор).
  *
  * - QR 20 секунд тутам солигдоно (HMAC, одоогийн + өмнөх цонх хүчинтэй).
  * - Оюутан QR уншуулсны дараа 3 минутын "тасалбар" авна (нэр бичих, байршил зөвшөөрөх хугацаа).
@@ -13,6 +15,7 @@
  */
 const crypto = require('node:crypto');
 const kv = require('./_kv.js');
+const { verify: verifyUser } = require('./auth.js');
 
 const ROTATE_S = 20;
 const TICKET_S = 180;
@@ -121,6 +124,7 @@ const actions = {
     const rec = (await kv.hgetall('qr:r:' + s.id))[code];
     await kv.hdel('qr:r:' + s.id, code);
     if (rec?.device) await kv.hdel('qr:d:' + s.id, rec.device);
+    if (rec?.uid) await kv.hdel('qr:u:' + s.id, rec.uid);
     return { ok: true };
   },
   async start(b) {
@@ -136,28 +140,39 @@ const actions = {
     const s = await load(id).catch(() => { throw new E(410, 'Хугацаа дууссан. QR-г дахин уншуулна уу.'); });
     if (!sig || !eq(hmac(s.salt, `ticket:${id}:${exp}`), sig) || Number(exp) < Date.now() / 1000) throw new E(410, 'Хугацаа дууссан. QR-г дахин уншуулна уу.');
     if (!isOpen(s)) throw new E(410, 'Энэ хичээлийн ирц хаагдсан байна.');
-    const code = codeOf(b.code), name = text(b.name, 80);
-    if (code.length < 3) throw new E(400, 'Оюутны кодоо зөв оруулна уу.');
-    if (name.length < 2) throw new E(400, 'Нэрээ оруулна уу.');
+    let user;
+    try { user = await verifyUser(b.authToken); } catch { throw new E(401, 'Профайлаараа нэвтэрч байж ирц өгнө.'); }
+    if (user.role !== 'student') throw new E(403, 'Зөвхөн оюутны профайлаар ирц өгнө.');
+    const code = codeOf(user.code), name = text(user.name, 80);
+    if (code.length < 3) throw new E(400, 'Профайлд оюутны код алга. Оюутны кодтой бүртгэлээр нэвтэрнэ үү.');
     const device = typeof b.deviceId === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(b.deviceId) ? b.deviceId : null;
-    let distance = null;
+    let distance = null, unverified = false;
     if (s.lat != null) {
       const lat = num(b.lat), lng = num(b.lng);
-      if (lat == null || lng == null) throw new E(400, 'Байршлын зөвшөөрөл хэрэгтэй. Утасныхаа тохиргооноос байршлыг зөвшөөрөөд дахин оролдоно уу.');
-      distance = haversine(s, { lat, lng });
-      if (distance > s.radius + Math.min(num(b.accuracy) || 0, MAX_ACC_ALLOW)) {
+      // Утас байршил өгөхгүй (iPhone-ий зөвшөөрөл гэх мэт) үед: бүртгэнэ, гэхдээ "байршилгүй" гэж тэмдэглээд багш шалгана.
+      // QR 20 сек тутам солигддог + нэг утаснаас нэг оюутан тул ангид байхгүй хүн ашиглахад хэцүү хэвээр.
+      if ((lat == null || lng == null) && b.noLocation === true) unverified = true;
+      else if (lat == null || lng == null) throw new E(400, 'Байршлын зөвшөөрөл хэрэгтэй. Утасныхаа тохиргооноос байршлыг зөвшөөрөөд дахин оролдоно уу.');
+      if (!unverified) distance = haversine(s, { lat, lng });
+      if (!unverified && distance > s.radius + Math.min(num(b.accuracy) || 0, MAX_ACC_ALLOW)) {
         throw new E(403, `Та хичээлийн байрнаас ${Math.round(distance)} м зайтай байна (зөвшөөрөгдөх ${s.radius} м). Ангидаа ирээд дахин оролдоно уу.`);
       }
     }
     const existing = (await kv.hgetall('qr:r:' + s.id))[code];
-    if (existing) return { ok: true, already: true, at: existing.at, course: s.course };
+    if (existing) return { ok: true, already: true, at: existing.at, course: s.course, code, name: existing.name };
+    // Нэг профайл → нэг удаа (өөр код руу шилжүүлсэн ч давхар бүртгэхгүй)
+    if (!(await kv.hsetnx('qr:u:' + s.id, user.id, code))) {
+      const prev = (await kv.hgetall('qr:u:' + s.id))[user.id];
+      const rec0 = (await kv.hgetall('qr:r:' + s.id))[prev];
+      return { ok: true, already: true, at: rec0?.at || Date.now(), course: s.course, code: prev, name };
+    }
     if (device && !(await kv.hsetnx('qr:d:' + s.id, device, code))) {
       const owner = (await kv.hgetall('qr:d:' + s.id))[device];
       if (owner !== code) throw new E(409, 'Энэ утаснаас өөр оюутан аль хэдийн бүртгүүлсэн байна. Нэг утаснаас нэг л оюутан.');
     }
-    const rec = { code, name, at: Date.now(), source: 'qr', distance: distance == null ? null : Math.round(distance), device };
+    const rec = { code, name, uid: user.id, at: Date.now(), source: unverified ? 'qr-noloc' : 'qr', distance: distance == null ? null : Math.round(distance), device, ...(unverified ? { unverified: true } : {}) };
     const fresh = await kv.hsetnx('qr:r:' + s.id, code, rec);
-    return { ok: true, already: !fresh, at: rec.at, course: s.course };
+    return { ok: true, already: !fresh, at: rec.at, course: s.course, unverified, code, name };
   },
 };
 

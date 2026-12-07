@@ -468,7 +468,7 @@ button.chip.dark { cursor: pointer; }
   .l-form .mobile-logo { margin-bottom: 16px; }
   .search { order: 3; flex-basis: 100%; max-width: none; }
   .search .in, .flt, .top > .sp, .hide-m { display: none; }
-  .sec, .side .side-foot { display: none; }
+  .side .sec, .side .side-foot { display: none; }
   .side button.nav-i { width: auto; }
   h1.hello { font-size: 28px; }
   .d-blocks { grid-template-columns: 1fr 1fr; }
