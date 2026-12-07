@@ -13,6 +13,36 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..', 'private', 'materials');
 const MAX_CONTEXT = 60_000;
 
+/* Supabase (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY): course_materials хүснэгт + private `materials` bucket (signed URL). */
+function supa() {
+  const url = (process.env.SUPABASE_URL || '').replace(/\/+$/, ''), key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return url && key ? { url, h: { apikey: key, authorization: `Bearer ${key}` } } : null;
+}
+let cache = null;
+async function supaCourses() {
+  const s = supa();
+  if (cache && Date.now() - cache.at < 300_000) return cache.data;
+  const [cr, mr] = await Promise.all([
+    fetch(`${s.url}/rest/v1/courses?select=code,title`, { headers: s.h }),
+    fetch(`${s.url}/rest/v1/course_materials?select=n,title,storage_path,pages,text_content&order=n`, { headers: s.h }),
+  ]);
+  if (!cr.ok || !mr.ok) throw new Error('Supabase материал уншиж чадсангүй');
+  const titles = Object.fromEntries((await cr.json()).map((c) => [c.code, c.title]));
+  const by = {};
+  for (const m of await mr.json()) {
+    const code = m.storage_path.split('/')[0];
+    (by[code] ||= { course: code, title: titles[code] || code, lectures: [] }).lectures.push({ n: m.n, id: m.storage_path, title: m.title, storage: m.storage_path, pages: m.pages, text: m.text_content || '' });
+  }
+  cache = { at: Date.now(), data: Object.values(by) };
+  return cache.data;
+}
+async function signed(paths) {
+  const s = supa();
+  const r = await fetch(`${s.url}/storage/v1/object/sign/materials`, { method: 'POST', headers: { ...s.h, 'content-type': 'application/json' }, body: JSON.stringify({ expiresIn: 3600, paths }) });
+  if (!r.ok) return {};
+  return Object.fromEntries((await r.json()).map((x) => [x.path, x.signedURL ? `${s.url}/storage/v1${x.signedURL}` : null]));
+}
+
 function courses() {
   if (!fs.existsSync(ROOT)) return [];
   return fs.readdirSync(ROOT).filter((d) => /^[A-Z0-9]{3,10}$/.test(d) && fs.existsSync(path.join(ROOT, d, 'index.json')))
@@ -72,9 +102,11 @@ function limited(ip) {
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   const b = req.body && typeof req.body === 'object' ? req.body : {};
-  const all = courses();
+  let all;
+  try { all = supa() ? await supaCourses() : courses(); } catch (e) { console.error(e); all = courses(); }
   if (b.action === 'list') {
-    return res.status(200).json({ courses: all.map((c) => ({ course: c.course, title: c.title, lectures: c.lectures.map(({ n, title, file, pages }) => ({ n, title, file, pages })) })) });
+    const urls = supa() ? await signed(all.flatMap((c) => c.lectures.map((l) => l.storage)).filter(Boolean)) : {};
+    return res.status(200).json({ source: supa() ? 'supabase' : 'local', courses: all.map((c) => ({ course: c.course, title: c.title, lectures: c.lectures.map(({ n, title, file, storage, pages }) => ({ n, title, file: storage ? urls[storage] : file, pages })) })) });
   }
   const ip = (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'x').toString().split(',')[0].trim();
   if (limited(ip)) return res.status(429).json({ error: 'Хэт олон хүсэлт' });
