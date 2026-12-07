@@ -6,6 +6,10 @@ import { esc, icon, ago } from './util.js';
 
 import { PAGES, NAV } from './registry.js';
 
+// Track 4-ийн i18n (js/i18n.js). Динамик import: t4-ийн PR merge болоогүй байсан ч апп эвдрэхгүй,
+// файл байхгүй бол Монгол нэр (fallback) харагдана. Merge болмогц автоматаар ажиллана.
+let t = (_key, fallback) => fallback;
+
 const ROLE_LABEL = { student: 'Оюутан', teacher: 'Багш', admin: 'Админ' };
 
 let cleanup = null;
@@ -38,7 +42,7 @@ function shellHtml() {
       ${allowed().map((id) => {
         const p = PAGES[id];
         const badge = id === 'chat' && chatBadge ? `<span class="badge">${chatBadge}</span>` : '';
-        return `<a class="nav-i ${id === cur ? 'on' : ''}" href="#${id}" ${id === cur ? 'aria-current="page"' : ''}>${icon(id, 20)}<span>${esc(p.title)}</span>${badge}</a>`;
+        return `<a class="nav-i ${id === cur ? 'on' : ''}" href="#${id}" ${id === cur ? 'aria-current="page"' : ''}>${icon(id, 20)}<span>${esc(t('nav.' + id, p.title))}</span>${badge}</a>`;
       }).join('')}
       <div class="side-foot">${esc(me.name)} · ${ROLE_LABEL[session.role]}</div>
     </aside>
@@ -77,6 +81,15 @@ function renderShell() {
     }),
   );
   document.getElementById('bell').addEventListener('click', toggleBell);
+  revealActiveNav();
+}
+
+// Гар утсан дээр доод nav хэвтээ scroll-той: идэвхтэй цэсийг харагдах хэсэгт гаргана
+function revealActiveNav() {
+  const side = document.querySelector('.side');
+  const on = side?.querySelector('.nav-i.on');
+  if (!on || side.scrollWidth <= side.clientWidth) return;
+  side.scrollLeft = on.offsetLeft - (side.clientWidth - on.offsetWidth) / 2;
 }
 
 function toggleBell() {
@@ -122,8 +135,12 @@ async function boot() {
     document.getElementById('app').innerHTML = `<div class="boot">Алдаа: ${esc(e.message)}. Сервер (npm run dev) ажиллаж байгаа эсэхийг шалгана уу.</div>`;
     return;
   }
+  try {
+    ({ t } = await import('./i18n.js'));
+  } catch { /* i18n.js хараахан байхгүй — Монгол fallback */ }
   renderShell();
   window.addEventListener('hashchange', renderShell);
+  window.addEventListener('langchange', renderShell);
   unsubShell = store.subscribe(refreshBadges);
 }
 boot();
