@@ -38,8 +38,8 @@ function srcNote() {
   if (dir.source === 'server') return `Тэнхимийн багш нарын лавлах (${dir.teachers.length} багш). Зөвхөн бүртгэлтэй хэрэглэгчдэд харагдана.`;
   if (dir.source === 'private') return `Багшийн жагсаалт: локал <code>private/teachers.json</code> (${dir.teachers.length} багш). Энэ файл Git-д ордоггүй.`;
   return session.account
-    ? 'Демо: зохиомол багш нар. Тэнхимийн лавлах серверт хараахан ороогүй байна.'
-    : 'Демо горим: зохиомол багш нар (имэйл нь example.com). Тэнхимийн бодит лавлахыг харахын тулд бүртгүүлж нэвтэрнэ үү.';
+    ? 'Тэнхимийн лавлах ачаалагдсангүй. Демо багш нарыг харуулж байна.'
+    : 'Демо горимд жишээ багш нар харагдана. Бодит зурагтай лавлахыг харах бол бүртгэлээрээ нэвтэрнэ үү. <button class="btn sm" type="button" id="p-login">Нэвтрэх</button>';
 }
 
 export default {
@@ -52,6 +52,7 @@ export default {
   mount(root) {
     const redraw = () => { root.querySelector('#pcards').innerHTML = cards(); };
     root.addEventListener('click', (e) => {
+      if (e.target.closest('#p-login')) { document.getElementById('logout')?.click(); return; }
       const b = e.target.closest('[data-bio]');
       if (!b) return;
       const t = list0().find((x) => x.id === b.dataset.bio);
@@ -65,6 +66,13 @@ export default {
       toast('Хадгалагдлаа', 'ok');
     });
     root.querySelector('#pq').addEventListener('input', (e) => { q = e.target.value; redraw(); });
-    loadTeachers().then((d) => { dir = d; redraw(); root.querySelector('#psrc').innerHTML = srcNote(); if (d.errors.length) root.querySelector('#psrc').innerHTML += `<div class="small muted">${d.errors.slice(0, 3).map(esc).join('<br>')}</div>`; }).catch(() => {});
+    let active = true;
+    loadTeachers().then((d) => {
+      if (!active) return;
+      dir = d;
+      redraw();
+      root.querySelector('#psrc').innerHTML = srcNote() + (d.errors.length ? `<div class="small muted">${d.errors.slice(0, 3).map(esc).join('<br>')}</div>` : '');
+    });
+    return () => { active = false; dir = null; };
   },
 };

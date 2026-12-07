@@ -81,7 +81,7 @@ function studentView() {
           const late = new Date(t.due) < new Date() && !done;
           return `<div class="li">
             <button class="chk ${done ? 'on' : ''}" data-task="${t.id}" aria-label="Дууссан тэмдэглэх" aria-pressed="${done}">${done ? icon('check', 14) : ''}</button>
-            <div class="sp"><div class="${done ? 'done-t' : ''}"><b style="color:${courseColor(t.code)}">${esc(t.code)}</b> ${esc(t.title)}</div>
+            <div class="sp"><div class="${done ? 'done-t' : ''}"><b class="course-name" style="--course-color:${courseColor(t.code)}">${esc(t.code)}</b> ${esc(t.title)}</div>
             <div class="small ${late ? '' : 'muted'}" style="${late ? 'color:var(--bad)' : ''}">${t.type === 'exam' ? 'Шалгалт · ' : ''}${dueLabel(t.due)}</div></div>
             <span class="${SRC[t.source] || 'chip'}">${esc(t.source)}</span>
           </div>`;
@@ -93,7 +93,7 @@ function studentView() {
         ${s.courses.map((c) => {
           const a = store.attStats(c.code, u);
           const cls = a.pct < 70 ? 'bad' : a.pct < 80 ? 'warn' : '';
-          return `<div style="margin:10px 0"><div class="row"><b style="color:${courseColor(c.code)}">${esc(c.code)}</b><span class="sp"></span><b>${a.pct}%</b><span class="small muted">${a.present}/${a.total}</span></div><div class="bar ${cls}"><i style="width:${a.pct}%"></i></div></div>`;
+          return `<div style="margin:10px 0"><div class="row"><b class="course-name" style="--course-color:${courseColor(c.code)}">${esc(c.code)}</b><span class="sp"></span><b>${a.pct}%</b><span class="small muted">${a.present}/${a.total}</span></div><div class="bar ${cls}"><i style="width:${a.pct}%"></i></div></div>`;
         }).join('')}
       </section>
 

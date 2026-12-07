@@ -53,6 +53,7 @@ export function normalizeTeachers(json) {
   arr.forEach((t, i) => {
     if (!t || typeof t.name !== 'string' || !t.name.trim()) { errors.push(`#${i + 1}: name алга`); return; }
     const str = (v, n = 120) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+    const photo = typeof t.photo === 'string' ? t.photo.trim() : '';
     teachers.push({
       id: str(t.id, 40) || 'pt' + (i + 1),
       role: 'teacher',
@@ -63,6 +64,9 @@ export function normalizeTeachers(json) {
       email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str(t.email)) ? str(t.email) : '',
       room: str(t.room, 20) || null,
       phone: str(t.phone, 20),
+      photo: /^(?:https?:\/\/|\/?private\/|data:image\/(?:png|jpe?g|webp|gif);base64,)/i.test(photo) ? photo : '',
+      bio: str(t.bio, 2000),
+      courses: Array.isArray(t.courses) ? t.courses.filter((course) => typeof course === 'string').map((course) => str(course)).filter(Boolean) : [],
     });
   });
   return { teachers, errors };

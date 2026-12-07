@@ -59,7 +59,7 @@ export function profileOf(uidv) {
   const u = s.users[uidv] || { name: 'Хэрэглэгч' };
   const p = t2().profiles[uidv] || {};
   const username = p.username || (u.code ? u.code.toLowerCase() : uidv);
-  return { uid: uidv, name: p.name || u.name, username, avatar: p.avatar || null, bio: p.bio || '', links: p.links || [], skills: p.skills || [], code: u.code || '', role: u.role, verified: u.role === 'teacher' };
+  return { uid: uidv, name: p.name || u.name, username, avatar: p.avatar || null, bio: p.bio || '', links: p.links || [], skills: p.skills || [], languages: p.languages || [], projects: p.projects || [], code: u.code || '', role: u.role, verified: u.role === 'teacher' };
 }
 export const saveProfile = (uidv, patch) => mut((t) => { t.profiles[uidv] = { ...(t.profiles[uidv] || {}), ...patch }; });
 

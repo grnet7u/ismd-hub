@@ -74,12 +74,18 @@ let priv = null; // null = шалгаагүй; { teachers, errors } эсвэл {
  */
 export async function loadTeachers() {
   // Бүртгэлтэй хэрэглэгч: тэнхимийн бодит лавлах серверээс (/api/teachers, зөвхөн token-той). Алдаа/хоосон бол доорх дараалал.
+  let serverError = '';
   if (session.token) {
     try {
       const r = await fetch('/api/teachers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: session.token }) });
       const j = r.ok ? await r.json() : null;
-      if (j?.teachers?.length) return { source: 'server', teachers: j.teachers.map((t) => ({ ...t, role: 'teacher' })), errors: [] };
-    } catch { /* сүлжээгүй → private/demo */ }
+      if (j?.teachers?.length) {
+        const directory = normalizeTeachers(j.teachers);
+        if (directory.teachers.length) return { source: 'server', ...directory };
+      }
+      serverError = r.status === 401 ? 'Нэвтрэлтийн хугацаа дууссан байна. Дахин нэвтэрнэ үү.'
+        : r.ok ? 'Серверээс багшийн бүртгэл ирсэнгүй.' : 'Багшийн лавлах серверт алдаа гарлаа.';
+    } catch { serverError = 'Багшийн лавлах сервертэй холбогдож чадсангүй.'; }
   }
   if (!priv) {
     try {
@@ -91,5 +97,5 @@ export async function loadTeachers() {
     }
   }
   if (priv.teachers.length) return { source: 'private', teachers: priv.teachers, errors: priv.errors };
-  return { source: 'demo', teachers: store.teachers(), errors: priv.errors };
+  return { source: 'demo', teachers: store.teachers(), errors: [...(serverError ? [serverError] : []), ...priv.errors] };
 }

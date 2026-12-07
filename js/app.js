@@ -3,6 +3,7 @@ import { loadSchedule, SCHED } from './data.js';
 import * as store from './store.js';
 import { session, toast } from './ui.js';
 import { esc, icon, ago } from './util.js';
+import { isDark, setTheme } from './theme.js';
 
 import { PAGES, NAV, TAB_PARENT, TAB_LABEL } from './registry.js';
 import { CURRICULUM } from './curriculum.js';
@@ -67,6 +68,7 @@ function shellHtml() {
         ${session.account ? `<span class="chip dark">${ROLE_LABEL[session.role]}</span>` : `<div class="seg" role="group" aria-label="Дүр сонгох (demo)">
           ${Object.keys(NAV).map((r) => `<button data-role="${r}" class="${r === session.role ? 'on' : ''}">${ROLE_LABEL[r]}</button>`).join('')}
         </div>`}
+        <button class="bell" id="theme-toggle" type="button" aria-label="${esc(t('theme.dark', 'Харанхуй горим'))}" title="${esc(t('theme.dark', 'Харанхуй горим'))}" aria-pressed="${isDark()}">${icon('moon', 20)}</button>
         <button class="bell" id="bell" aria-label="Мэдэгдэл">${icon('bell', 20)}${unread ? `<span class="badge">${unread}</span>` : ''}</button>
         ${session.role !== 'admin' ? `<a class="bell hide-m" href="#profile" aria-label="Профайл">${icon('people', 20)}</a>` : ''}
       </div>
@@ -100,6 +102,7 @@ function renderShell() {
     }),
   );
   document.getElementById('bell').addEventListener('click', toggleBell);
+  document.getElementById('theme-toggle').addEventListener('click', () => setTheme(isDark() ? 'light' : 'dark'));
   document.getElementById('logout').addEventListener('click', () => { session.logout(); renderShell(); });
   bindSearch();
   revealActiveNav();
@@ -212,6 +215,9 @@ async function boot() {
   if (!(await checkSession())) renderShell();
   window.addEventListener('hashchange', () => { if (session.authed) renderShell(); });
   window.addEventListener('langchange', renderShell);
+  window.addEventListener('themechange', () => {
+    document.getElementById('theme-toggle')?.setAttribute('aria-pressed', isDark());
+  });
   unsubShell = store.subscribe(refreshBadges);
 }
 boot();
