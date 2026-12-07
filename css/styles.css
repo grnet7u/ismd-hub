@@ -478,3 +478,6 @@ button.chip.dark { cursor: pointer; }
   .l-card { grid-template-columns: 1fr; }
   .l-side { display: none; }
 }
+.room.busy { border: 0; min-width: 180px; max-width: 260px; }
+.room.busy span { display: block; color: #3d3a33; }
+.room.busy .code { display: inline; font-size: 12px; }
