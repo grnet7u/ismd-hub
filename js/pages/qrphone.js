@@ -73,7 +73,10 @@ function sessionView() {
         <button class="btn sm" id="madd">Гараар нэмэх</button>
         <button class="btn sm sec" id="qcsv">CSV</button>
       </div>
-      <button class="btn sm" id="qsend" style="width:100%;margin-bottom:10px">Moodle / infosys руу илгээх</button>
+      <div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap">
+        <button class="btn sm" id="qsendM" style="flex:1 1 140px">Moodle руу илгээх</button>
+        <button class="btn sm" id="qsendI" style="flex:1 1 140px">infosys руу илгээх</button>
+      </div>
       <div id="qlist"><div class="empty">QR уншуулахыг хүлээж байна…</div></div>
     </div>
   </div>`;
@@ -195,30 +198,57 @@ function mount(root) {
     a.click();
   }
 
-  function sendDialog() {
+  // Систем хоорондын холболтын бүдүүвч: Teams, Moodle → ISMD Hub → infosys; target-ийг тодруулна
+  function flowSvg(target) {
+    const box = (x, y, w, h, title, sub, on) => `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${on ? '#f2fbcf' : '#fffcf6'}" stroke="${on ? '#2f8a4b' : '#cfc6b3'}" stroke-width="${on ? 2 : 1}"/>
+      <text x="${x + w / 2}" y="${y + (sub ? h / 2 - 8 : h / 2)}" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="700" fill="#141414">${title}</text>
+      ${sub ? `<text x="${x + w / 2}" y="${y + h / 2 + 11}" text-anchor="middle" dominant-baseline="central" font-size="11.5" fill="#6a6457">${sub}</text>` : ''}</g>`;
+    const ln = (x1, y1, x2, y2, on, both) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on ? '#2f8a4b' : '#a39b89'}" stroke-width="${on ? 2 : 1.2}" marker-end="url(#qa${on ? 'on' : ''})"${both ? ` marker-start="url(#qa${on ? 'on' : ''})"` : ''}/>`;
+    const mk = (id, c) => `<marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>`;
+    const m = target === 'moodle', i = target === 'infosys';
+    return `<svg viewBox="0 0 680 290" width="100%" role="img" aria-label="Teams ба Moodle-ийн мэдээлэл ISMD Hub-аар дамжиж багшид нэг дэлгэцэнд харагдана; ирц ISMD Hub-аас Moodle болон infosys руу очно." style="margin-top:8px">
+      <defs>${mk('qa', '#a39b89')}${mk('qaon', '#2f8a4b')}</defs>
+      ${box(30, 30, 170, 56, 'Microsoft Teams', 'Graph webhook', false)}
+      ${box(30, 150, 170, 56, 'Moodle', 'Web services, webhook', m)}
+      ${box(255, 75, 170, 86, 'ISMD Hub', 'Integration давхарга', true)}
+      ${box(480, 90, 170, 56, 'infosys', 'API эсвэл файл', i)}
+      ${box(255, 220, 170, 44, 'Багш: нэг дэлгэц', '', false)}
+      ${ln(202, 62, 252, 98, false)}
+      ${ln(204, 176, 252, 142, m, true)}
+      ${ln(427, 118, 477, 118, i)}
+      ${ln(340, 163, 340, 217, false, true)}
+    </svg>`;
+  }
+
+  function sendDialog(target) {
     const n = records.length;
-    modal(`<h2>Ирцийг Moodle / infosys руу илгээх</h2>
-      <p class="small muted">${esc(sess?.course || '')} · ${n} оюутан</p>
-      <div class="note" style="margin-top:12px"><b>Moodle руу шууд илгээх: одоогоор холбогдоогүй.</b><br>
-        Үүнийг идэвхжүүлэхэд дараах шаардлагатай:
+    const M = target === 'moodle';
+    const status = M
+      ? `<div class="note" style="margin-top:12px"><b>Moodle руу шууд илгээх: одоогоор холбогдоогүй.</b><br>
+        Үүнийг идэвхжүүлэхэд:
         <ol class="small" style="padding-left:18px;margin:6px 0 0;line-height:1.6">
           <li>UFE-ийн Moodle админ <b>Web services</b>-ийг асааж, ISMD Hub-д зориулсан <b>token</b> үүсгэх</li>
           <li>Хичээл бүр дээр Moodle-ийн <b>Attendance</b> (Ирц) модуль нэмэгдсэн байх</li>
           <li>Оюутны код Moodle-ийн хэрэглэгчийн <b>ID number</b>-тэй таарч байх</li>
         </ol>
-        Эдгээр бэлэн болмогц энэ товч ирцийг автоматаар илгээнэ.</div>
-      <div class="note" style="margin-top:10px"><b>infosys руу шууд илгээх: одоогоор боломжгүй.</b><br>
-        <span class="small">infosys-т гаднаас ирц хүлээж авах нээлттэй API байхгүй. Шууд холболт хийхэд UFE-ийн МТ-ийн төвтэй тохиролцох шаардлагатай.</span></div>
+        Эдгээр бэлэн болмогц энэ товч ирцийг автоматаар илгээнэ.</div>`
+      : `<div class="note" style="margin-top:12px"><b>infosys руу шууд илгээх: одоогоор боломжгүй.</b><br>
+        infosys-т гаднаас ирц хүлээж авах нээлттэй API байхгүй. Шууд холбохын тулд UFE-ийн МТ-ийн төвтэй дараах хувилбарын аль нэгийг тохиролцоно:
+        <ol class="small" style="padding-left:18px;margin:6px 0 0;line-height:1.6">
+          <li><b>API</b>: зөвхөн ирц бичих эрхтэй (хамгийн зөв)</li>
+          <li><b>Дундын хүснэгт</b>: ISMD Hub бичнэ, infosys өдөр бүр татна</li>
+          <li><b>Файл импорт</b>: доорх CSV-г infosys-ийн импортын форматад тааруулна</li>
+        </ol></div>`;
+    modal(`<h2>Ирцийг ${M ? 'Moodle' : 'infosys'} руу илгээх</h2>
+      <p class="small muted">${esc(sess?.course || '')} · ${n} оюутан</p>
+      ${flowSvg(target)}
+      <p class="small muted" style="margin-top:4px">Teams, Moodle-ийн мэдээлэл ISMD Hub-д нэгдэж багшид нэг дэлгэцэнд харагдана; ирц ISMD Hub-аас Moodle, infosys руу очно. Ногооноор: энэ товчны зам.</p>
+      ${status}
       <h3 style="margin-top:16px">Одоо хийх боломжтой</h3>
-      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
-        <button class="btn" id="xmoodle" ${n ? '' : 'disabled'}>Moodle-д зориулсан файл татах</button>
-        <button class="btn sec" id="xinfosys" ${n ? '' : 'disabled'}>infosys-д зориулсан файл татах</button>
-      </div>
-      <p class="small muted" style="margin-top:10px">Татсан файлаар Moodle-ийн Attendance → <b>Take attendance</b> хэсэгт, infosys-ийн ирцийн хуудсанд гараар тэмдэглэнэ. Файлд оюутны код, нэр, огноо, цаг, тайлбар (QR / байршилгүй / гараар) орсон.</p>`, {
-      onMount(w) {
-        w.querySelector('#xmoodle').onclick = () => exportFile('moodle');
-        w.querySelector('#xinfosys').onclick = () => exportFile('infosys');
-      },
+      <button class="btn" id="xfile" style="margin-top:8px" ${n ? '' : 'disabled'}>${M ? 'Moodle' : 'infosys'}-д зориулсан файл татах</button>
+      <p class="small muted" style="margin-top:10px">${M ? 'Файлаар Moodle-ийн Attendance → <b>Take attendance</b> хэсэгт тэмдэглэнэ.' : 'Файлаар infosys-ийн ирцийн хуудсанд тэмдэглэнэ.'} Файлд оюутны код, нэр, огноо, цаг, тайлбар (QR / байршилгүй / гараар) орсон.</p>`, {
+      wide: true,
+      onMount(w) { w.querySelector('#xfile').onclick = () => exportFile(target); },
     });
   }
 
@@ -242,7 +272,8 @@ function mount(root) {
       try { await api({ action: 'manual', id: c.id, key: c.key, code, name }); root.querySelector('#mcode').value = ''; root.querySelector('#mname').value = ''; refreshList(); }
       catch (e) { toast(e.message, 'bad'); }
     };
-    root.querySelector('#qsend').onclick = sendDialog;
+    root.querySelector('#qsendM').onclick = () => sendDialog('moodle');
+    root.querySelector('#qsendI').onclick = () => sendDialog('infosys');
     root.querySelector('#qcsv').onclick = () => {
       const rows = [['№', 'Оюутны код', 'Нэр', 'Хэлбэр', 'Цаг', 'Зай (м)'], ...records.map((x, i) => [i + 1, x.code, x.name, x.source === 'manual' ? 'Гараар' : x.unverified ? 'QR (байршилгүй)' : 'QR', new Date(x.at).toLocaleString('mn-MN', { hour12: false }), x.distance ?? ''])];
       const csv = '﻿' + rows.map((r) => r.map((v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v)).join(',')).join('\r\n');
