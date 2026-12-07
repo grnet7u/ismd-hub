@@ -35,6 +35,6 @@
 - Бодит Supabase-ийн GoTrue/Storage-тай яг ижил ажиллана гэж батлагдаагүй. Бодит төсөл дээр 2-р алхмыг ажиллуулсны дараа энэ хэсгийг шинэчил.
 
 ## Синкийг гараар турших (бодит төсөл бэлэн болсны дараа)
-1. `config.local.js` тавиад `npm run dev`. Track 1 `app.js`-д `startSync()`-ийг дуудтал console-оос: `(await import('/js/sync/supabase.js')).signIn('you@ufe.edu.mn')` → имэйлийн линк → `(await import('/js/sync/supabase.js')).startSync()`.
+1. `config.local.js` тавиад `npm run dev`. Console-оос: `(await import("/js/sync/supabase.js")).signIn("you@ufe.edu.mn")` → имэйлийн линкээр буцаж орход `store.init` синкийг өөрөө асаана.
 2. 2 өөр браузерт (2 хэрэглэгч) "Бүх ISMD"-д нийтлэл бич → нөгөөд нь гарч ирэх ёстой.
 - Синкийн логик нь хуурамч client-ээр тестлэгдсэн (`tests/t2-sync.test.mjs`). **Бодит Supabase/Realtime-тэй туршаагүй.**

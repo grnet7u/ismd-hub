@@ -126,6 +126,8 @@ export function init(sched) {
   if (!state.ext) { state.ext = {}; persist(); } // migration: older saved state has no ext (track data lives in state.ext.<track>)
   if (bc) bc.onmessage = () => { reload(); emit(); };
   window.addEventListener('storage', (e) => { if (e.key === KEY) { reload(); emit(); } });
+  // Optional Supabase sync; without js/config.local.js it is a no-op and demo mode is unchanged.
+  import('./sync/supabase.js').then((m) => m.startSync()).catch((e) => console.warn('sync disabled', e));
 }
 function reload() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 1) state = s; } catch {}
