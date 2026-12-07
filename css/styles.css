@@ -1,23 +1,25 @@
 :root {
-  --ink: #0f1f4b;
-  --ink-2: #1b2d63;
-  --brand: #2447d6;
-  --brand-soft: #e8edff;
-  --accent: #ffb020;
-  --accent-soft: #fff3d6;
-  --ok: #12a150;
-  --ok-soft: #dff5e8;
-  --warn: #d97706;
-  --warn-soft: #fdecd0;
-  --bad: #d63b3b;
-  --bad-soft: #fde4e4;
-  --bg: #f4f2ec;
-  --card: #fff;
-  --line: #e7e3d8;
-  --text: #16203a;
-  --muted: #5b6475;
-  --r: 16px;
-  --shadow: 0 1px 2px rgba(15, 31, 75, 0.06), 0 8px 24px rgba(15, 31, 75, 0.06);
+  /* redesign v2: цөцгий дэвсгэр, хар sidebar, lime/пастел */
+  --ink: #141414;
+  --ink-2: #262626;
+  --brand: #141414;
+  --brand-soft: #efe9dc;
+  --accent: #d9f45f;
+  --accent-soft: #f2fbcf;
+  --ok: #2f8a4b;
+  --ok-soft: #dbeed0;
+  --warn: #9a6400;
+  --warn-soft: #fbe7a8;
+  --bad: #c2410c;
+  --bad-soft: #fbd3c2;
+  --bg: #f5efe3;
+  --card: #fffcf6;
+  --line: #e6dece;
+  --text: #141414;
+  --muted: #6a6457;
+  --r: 22px;
+  --shadow: none;
+  --yellow: #f6d86e; --pink: #f5b9d5; --olive: #b5bb7b; --blue: #b4c8f2; --lilac: #cbbff7; --teal: #cfe3df; --sand: #ece4d3;
   font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -250,3 +252,59 @@ img, canvas, video { max-width: 100%; height: auto; }
 
 #alist .li { flex-wrap: wrap; }
 #alist .li .sp { min-width: 140px; }
+
+/* ===== Redesign v2 (ismd-hub-redesign-v2.html) — бүрэлдэхүүн ===== */
+.shell { gap: 16px; padding: 16px; }
+.side { border-radius: 26px; height: calc(100vh - 32px); top: 16px; color: #d8d4cb; padding: 22px 14px; }
+.logo { font-size: 22px; letter-spacing: -0.04em; }
+.logo i { background: var(--pink); color: #141414; border-radius: 50%; }
+.logo small, .side-foot { color: #8b867c; }
+.nav-i { color: #d8d4cb; }
+.nav-i:hover { background: #222; }
+.nav-i.on { background: #1f1f1f; color: var(--pink); }
+.top { padding: 4px 0 6px; }
+.top h1 { font-size: 34px; letter-spacing: -0.045em; }
+.view { padding: 12px 0 56px; }
+.seg { background: var(--sand); border-radius: 99px; }
+.seg button { border-radius: 99px; color: var(--text); }
+.seg button.on { background: var(--ink); color: #fff; box-shadow: none; }
+.bell { border: 1.5px solid var(--ink); background: none; border-radius: 50%; }
+.ribbon { background: var(--accent); color: #141414; border: 0; border-radius: 99px; font-weight: 700; margin: 0 0 8px; }
+.card { border-width: 1.5px; }
+.hero { background: var(--yellow); color: var(--text); border-radius: var(--r); box-shadow: none; }
+.hero::after { background: radial-gradient(circle, rgba(245, 185, 213, 0.9), transparent 70%); }
+.hero .next { background: rgba(255, 255, 255, 0.55); border-color: transparent; }
+.hero :focus-visible { outline-color: var(--ink); }
+.btn { border-radius: 99px; padding: 10px 18px; }
+.btn.sm { border-radius: 99px; }
+.btn.sec { background: none; border: 1.5px solid var(--ink); }
+.btn.ghost { color: var(--ink); }
+.chip.gray { background: var(--sand); }
+input[type='text'], input[type='search'], input[type='file'], select, textarea { background: var(--card); border-radius: 14px; }
+.avatar { background: var(--pink); color: #141414; }
+.note.info { background: var(--blue); border-color: transparent; color: #141414; }
+.note { border-radius: 16px; }
+.room { background: var(--teal); border-color: transparent; border-radius: 16px; }
+.room span { color: #3c544f; }
+.sg-head { background: var(--card); }
+.sg-head.today { background: var(--ink); color: #fff; border-radius: 14px; }
+.sg-ev { border-radius: 14px; border-left-width: 0; }
+.sg-now { height: 0; background: none; border-top: 1.5px dashed var(--ink); }
+.sg-now::before { background: var(--ink); }
+.msgs { background: var(--bg); }
+.chat-i.on, .chat-i:hover { background: var(--pink); }
+.pop, .modal { background: var(--card); border-radius: 22px; }
+.pop .li.unread { background: var(--accent-soft); }
+@media (max-width: 900px) {
+  .shell { padding: 10px; gap: 10px; }
+  .side { left: 10px; right: 10px; bottom: 10px; border-radius: 24px; border-top: 0; height: auto; top: auto; }
+  .nav-i.on { background: var(--accent); color: #141414; }
+  .top h1 { font-size: 26px; }
+  .view { padding: 8px 0 calc(110px + env(safe-area-inset-bottom)); }
+}
+/* Track 2/ext хуудсуудын градиентийг шинэ палитрт буулгана (body = илүү specificity) */
+body .t2-hero { background: var(--yellow); color: var(--text); }
+html body .t2-hero * { color: inherit; }
+body .t2-ad .ph { background: var(--lilac); }
+body .t2-av { background: var(--pink); color: #141414; }
+body .t2-ring { background: conic-gradient(var(--pink), var(--yellow), var(--accent), var(--blue), var(--lilac), var(--pink)); }
