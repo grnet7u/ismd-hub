@@ -170,3 +170,14 @@ export function avatarHtml(p, size = 40) {
   const fs = Math.round(size * 0.38);
   return `<span class="t2-av" style="width:${size}px;height:${size}px;font-size:${fs}px">${p.avatar ? `<img src="${p.avatar}" alt="">` : initial.replace(/[<>&"]/g, '')}</span>`;
 }
+
+// ---------- Чатын reaction (Chatly-гийн 🔥/🧊) ----------
+export const REACTIONS = { fire: '🔥', ice: '🧊', heart: '❤️', laugh: '😂' };
+export const reactionsOf = (msgId) => t2().reactions?.[msgId] || {};
+export const toggleReaction = (uidv, msgId, kind) => mut((t) => {
+  t.reactions ||= {};
+  const r = (t.reactions[msgId] ||= {});
+  const had = (r[kind] || []).includes(uidv);
+  for (const k of Object.keys(REACTIONS)) r[k] = (r[k] || []).filter((x) => x !== uidv); // нэг хүн нэг reaction
+  if (!had) r[kind] = [...(r[kind] || []), uidv];
+});
