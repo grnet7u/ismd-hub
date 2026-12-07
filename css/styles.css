@@ -313,8 +313,8 @@ body .t2-ring { background: conic-gradient(var(--pink), var(--yellow), var(--acc
 /* ===== Redesign v2 — бүтэц (shell, нүүр, хуваарь, мэдээ, багш нар, нэвтрэх) ===== */
 .y { background: var(--yellow); } .p { background: var(--pink); } .o { background: var(--olive); } .b { background: var(--blue); } .l { background: var(--lilac); } .t { background: var(--teal); } .s { background: var(--sand); }
 .logo { justify-content: space-between; }
-.logo .pk { color: var(--pink); }
-.logo .ldot { width: 18px; height: 18px; border-radius: 50%; background: var(--pink); display: grid; place-items: center; color: #141414; font-size: 10px; }
+.ismd-logo { display: block; width: 140px; height: auto; max-width: 100%; border-radius: 5px; }
+.ismd-logo.mobile-logo { display: none; }
 .sec { font-size: 11.5px; color: #8b867c; padding: 14px 12px 6px; }
 .side button.nav-i { border: 0; background: none; width: 100%; text-align: left; font: inherit; font-weight: 600; cursor: pointer; }
 .top { gap: 10px; flex-wrap: nowrap; }
@@ -463,6 +463,9 @@ button.chip.dark { cursor: pointer; }
 }
 @media (max-width: 900px) {
   .top { flex-wrap: wrap; }
+  .ismd-logo.mobile-logo { display: block; }
+  .top .mobile-logo { width: 76px; }
+  .l-form .mobile-logo { margin-bottom: 16px; }
   .search { order: 3; flex-basis: 100%; max-width: none; }
   .search .in, .flt, .top > .sp, .hide-m { display: none; }
   .sec, .side .side-foot { display: none; }
@@ -593,8 +596,7 @@ button.chip.dark { cursor: pointer; }
 [data-theme='dark'] .chip.bad { color: var(--bad); }
 [data-theme='dark'] :is(.room span, .room.busy span, .d-ev small, .d-evc small, .d-detail .kv span) { color: var(--muted); }
 [data-theme='dark'] :is(.demo, .d-msg .u) { color: var(--ink); }
-[data-theme='dark'] :is(.avatar, .t2-av, .logo i, .logo .ldot) { background: #f5b9d5; color: var(--ink); }
-[data-theme='dark'] .logo .pk { color: #f5b9d5; }
+[data-theme='dark'] :is(.avatar, .t2-av, .logo i) { background: #f5b9d5; color: var(--ink); }
 @media (width > 900px) {
   [data-theme='dark'] .nav-i.on { color: #f5b9d5; }
 }

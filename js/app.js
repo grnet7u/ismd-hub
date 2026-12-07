@@ -47,7 +47,7 @@ function shellHtml() {
   return `
   <div class="shell">
     <aside class="side" aria-label="Үндсэн цэс">
-      <div class="logo"><span>ismd<span class="pk">.</span>hub</span><span class="ldot" aria-hidden="true">‹</span></div>
+      <div class="logo"><img class="ismd-logo" src="assets/ismd-logo.png" width="331" height="81" alt="ISMD Hub"></div>
       <div class="sec">Ерөнхий</div>
       ${allowed().filter((id) => parentOf(id) === id).map((id, i, arr) => {
         const p = PAGES[id];
@@ -61,6 +61,7 @@ function shellHtml() {
     </aside>
     <div class="main">
       <div class="top">
+        <img class="ismd-logo mobile-logo" src="assets/ismd-logo.png" width="331" height="81" alt="ISMD Hub">
         <form class="search" id="gsearch" role="search">${icon('search', 18)}<input id="gq" type="search" placeholder="Хайх…" aria-label="Хайх" autocomplete="off">
           <span class="in">Дотор:</span><span class="flt">${SEARCH_KINDS.map(([k, l]) => `<button type="button" data-sk="${k}" class="${k === searchKind ? 'on' : ''}">${l}</button>`).join('')}</span></form>
         <span class="sp"></span>

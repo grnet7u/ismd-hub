@@ -27,6 +27,7 @@ export function ensureUser(u) {
 function formHtml() {
   const reg = mode === 'register';
   return `
+  <img class="ismd-logo mobile-logo" src="assets/ismd-logo.png" width="331" height="81" alt="ISMD Hub">
   <div class="seg" role="tablist" style="width:100%"><button type="button" data-mode="login" class="${reg ? '' : 'on'}" style="flex:1">Нэвтрэх</button><button type="button" data-mode="register" class="${reg ? 'on' : ''}" style="flex:1">Бүртгүүлэх</button></div>
   <form id="authf" class="stack" style="margin-top:18px" novalidate>
     ${reg ? `<div><label class="f" for="an">Овог нэр</label><input id="an" type="text" autocomplete="name" maxlength="60" required></div>
@@ -45,7 +46,7 @@ function formHtml() {
 export function renderLogin(app, onDone) {
   app.innerHTML = `<div class="l-wrap"><div class="l-card">
     <aside class="l-side">
-      <div class="logo"><span>ismd<span class="pk">.</span>hub</span></div>
+      <div class="logo"><img class="ismd-logo" src="assets/ismd-logo.png" width="331" height="81" alt="ISMD Hub"></div>
       <h1>Хуваарь, ирц, баг, мэдээ — нэг дор.</h1>
       <div class="l-blks"><span class="d-blk y">Ирц</span><span class="d-blk p">Даалгавар</span><span class="d-blk o">Баг</span><span class="d-blk b">Сул анги</span></div>
       <p class="small" style="color:#8b867c">UFE · Мэдээллийн систем менежмент · DEMO</p>
