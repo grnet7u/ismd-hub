@@ -24,7 +24,7 @@ function lectureNums(text) {
   const out = new Set();
   const s = String(text || '').toLowerCase();
   for (const m of s.matchAll(/(?:лекц|lecture|lekts)\s*(?:№|#)?\s*(\d{1,2})(?:\s*(?:,|ба|and|-|–)\s*(\d{1,2}))?/g)) { out.add(+m[1]); if (m[2]) out.add(+m[2]); }
-  for (const m of s.matchAll(/(\d{1,2})\s*-?\s*(?:р|ийн|дугаар)?\s*лекц/g)) out.add(+m[1]);
+  for (const m of s.matchAll(/(?:^|[^\p{L}\d])(\d{1,2})\s*-?\s*(?:р|ийн|дугаар)?\s*лекц/gu)) out.add(+m[1]);
   return [...out];
 }
 
