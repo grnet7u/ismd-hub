@@ -12,6 +12,7 @@
 | 4 | Анхны админ: тухайн хүн нэвтэрсний дараа SQL Editor-т `update public.profiles set role='admin' where email='...@ufe.edu.mn';`. Багшийн дүрийг админ олгоно. Хэрэглэгч өөрийн `role`, `student_code`, `email`-ийг өөрчилж чадахгүй. | Админ |
 | 5 | Storage: `chat-images` **private** bucket ба policy-г `rls.sql` үүсгэнэ. Файлын зам: `<chat_id>/<file>`. Зөвхөн чатын гишүүн уншиж, оруулна. Dashboard → Storage-аас bucket `Public` **биш** эсэхийг шалга. | Track 2 |
 | 6a | Auth → URL Configuration → Redirect URLs-д `http://localhost:3000` (болон deploy URL) нэм (magic link буцаж ирэх хаяг). | Track 2 |
+| 6b | `t2-cosmo.sql`-ийг ажиллуул (сервер талын QR KV, лекцийн материал). | Track 2 |
 | 6 | `js/config.local.js` (gitignored) үүсгэ: `window.ISMD_CONFIG = { supabaseUrl: 'https://<ref>.supabase.co', supabaseAnonKey: '<anon/publishable key>' };` | Тохиргоо хийж буй хүн бүр |
 
 ## Хандалтын дүрэм (товч)
@@ -38,3 +39,9 @@
 1. `config.local.js` тавиад `npm run dev`. Console-оос: `(await import("/js/sync/supabase.js")).signIn("you@ufe.edu.mn")` → имэйлийн линкээр буцаж орход `store.init` синкийг өөрөө асаана.
 2. 2 өөр браузерт (2 хэрэглэгч) "Бүх ISMD"-д нийтлэл бич → нөгөөд нь гарч ирэх ёстой.
 - Синкийн логик нь хуурамч client-ээр тестлэгдсэн (`tests/t2-sync.test.mjs`). **Бодит Supabase/Realtime-тэй туршаагүй.**
+
+## Сервер талын холболт (`/api/qr`, `/api/materials`)
+- `supabase/t2-cosmo.sql`-ийг `schema.sql`, `rls.sql`-ийн **дараа** ажиллуул (`rls.sql`-ийг дахин ажиллуулбал public-ийн бүх policy устана → `t2-cosmo.sql`-ийг мөн дахин ажиллуул): `kv_store` (QR ирц, зөвхөн service role), `course_materials`, private `materials` bucket.
+- Сервер (Vercel env / локал `.env`, gitignored): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`. **`service_role` зөвхөн сервер талд**, frontend (`config.local.js`)-д зөвхөн anon/publishable.
+- Тохиргоогүй үед `/api/qr` санах ойн KV-ээр ажиллана (`api/_kv.js`).
+- Лекцийн PDF-ийг public repo-д commit хийхгүй; `scripts/t2-upload-materials.mjs`-ээр bucket руу хуулна.

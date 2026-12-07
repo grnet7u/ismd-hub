@@ -40,7 +40,7 @@ function readBody(req) {
     let data = '';
     req.on('data', (c) => {
       data += c;
-      if (data.length > 200_000) req.destroy();
+      if (data.length > 6_000_000) req.destroy(); // /api/stt-ийн бичлэг (base64) багтана
     });
     req.on('end', () => {
       try { resolve(JSON.parse(data || '{}')); } catch { resolve({}); }
