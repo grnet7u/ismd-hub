@@ -71,6 +71,19 @@ export function freeRooms(sched, { day, from, to }) {
   return out;
 }
 
+/** Өдөр + [from,to) завсарт хичээллэж буй өрөөнүүд: [{ room, building, floor, meetings }] (барилга, давхар, өрөөгөөр эрэмбэлсэн). */
+export function busyRooms(sched, { day, from, to }) {
+  const byRoom = new Map();
+  for (const o of sched) {
+    if (o.online || !o.room || o.day !== day || !(o.s < to && o.e > from)) continue;
+    if (!byRoom.has(o.room)) byRoom.set(o.room, []);
+    byRoom.get(o.room).push(o);
+  }
+  return knownRooms(sched).filter((r) => byRoom.has(r)).map((room) => ({
+    room, building: roomBuilding(room), floor: roomFloor(room), meetings: byRoom.get(room).sort((a, b) => a.s - b.s),
+  }));
+}
+
 // ---------- Курсийн хуваарь ----------
 export function pickSection(sched, code) {
   const cnt = new Map();
