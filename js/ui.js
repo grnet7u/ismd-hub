@@ -2,13 +2,24 @@
 import { esc } from './util.js';
 
 const ROLE_UID = { student: 's1', teacher: 't1', admin: 'a1' };
+const AUTH_KEY = 'ismd.auth';
 let role = 'student';
-try { role = sessionStorage.getItem('ismd.role') || 'student'; } catch {}
+let demo = false;
+let auth = null; // { token, user: { id, email, name, role, code } } — /api/auth-аас
+try { role = sessionStorage.getItem('ismd.role') || 'student'; demo = sessionStorage.getItem('ismd.demo') === '1'; } catch {}
+try { auth = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch {}
 
+// Бүртгэлтэй хэрэглэгч: дүр нь бүртгэлийнх (солигдохгүй). Demo: дүр tab бүрт тусдаа (2 tab-аар багш+оюутан).
 export const session = {
-  get role() { return role; },
-  get uid() { return ROLE_UID[role]; },
+  get role() { return auth ? auth.user.role : role; },
+  get uid() { return auth ? auth.user.id : ROLE_UID[role]; },
+  get account() { return auth?.user || null; },
+  get token() { return auth?.token || ''; },
+  get authed() { return !!auth || demo; },
   set(r) { role = r; try { sessionStorage.setItem('ismd.role', r); } catch {} },
+  demoLogin(r) { demo = true; this.set(r); try { sessionStorage.setItem('ismd.demo', '1'); } catch {} },
+  login(a) { auth = a; demo = false; try { localStorage.setItem(AUTH_KEY, JSON.stringify(a)); sessionStorage.removeItem('ismd.demo'); } catch {} },
+  logout() { auth = null; demo = false; try { localStorage.removeItem(AUTH_KEY); sessionStorage.removeItem('ismd.demo'); } catch {} },
 };
 
 export function toast(msg, kind = '') {
