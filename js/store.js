@@ -108,6 +108,7 @@ export function seed(sched) {
       { id: 'p3', uid: 's2', scope: 'team', target: teamId, kind: 'post', text: 'Баг 1: маргааш 14:00-д санал нэг уулзъя.', at: now - 3600e3 * 3, likes: ['s1', 's3'] },
     ],
     reports: {},
+    ext: {},
     notifs: [
       { id: 'n1', uid: 's1', text: `${c(1)}: Явцын 1-ийн дүн infosys-д орлоо`, at: now - 3600e3 * 20, read: false, href: 'home' },
       { id: 'n2', uid: 's1', text: 'Шинэ нийтлэл: ISMD платформын demo эхэллээ', at: now - 3600e3 * 26, read: false, href: 'feed' },
@@ -122,6 +123,7 @@ export function init(sched) {
     if (s && s.v === 1) { state = s; }
   } catch {}
   if (!state) { state = seed(sched); persist(); }
+  if (!state.ext) { state.ext = {}; persist(); } // migration: older saved state has no ext (track data lives in state.ext.<track>)
   if (bc) bc.onmessage = () => { reload(); emit(); };
   window.addEventListener('storage', (e) => { if (e.key === KEY) { reload(); emit(); } });
 }
