@@ -69,8 +69,8 @@ function renderQuiz(out, quiz, used) {
       const k = +b.dataset.a;
       card.querySelectorAll('[data-a]').forEach((bb) => {
         const j = +bb.dataset.a;
-        if (j === x.answer) { bb.style.background = '#dcfce7'; bb.style.borderColor = '#16a34a'; }
-        else if (j === k) { bb.style.background = '#fee2e2'; bb.style.borderColor = '#dc2626'; }
+        if (j === x.answer) { bb.style.background = 'var(--ok-soft)'; bb.style.borderColor = 'var(--ok)'; }
+        else if (j === k) { bb.style.background = 'var(--bad-soft)'; bb.style.borderColor = 'var(--bad)'; }
       });
       done++;
       if (k === x.answer) ok++;

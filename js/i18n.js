@@ -19,6 +19,7 @@ export const EN = {
   'common.empty': 'No data', 'common.loading': 'Loading…', 'common.notifications': 'Notifications',
   // Тохиргоо
   'settings.title': 'Settings', 'settings.lang': 'Language',
+  'theme.label': 'Appearance', 'theme.system': 'System', 'theme.light': 'Light', 'theme.dark': 'Dark mode',
   'settings.lang.note': 'Translated: settings, Moodle page and common buttons (navigation once the shell uses t()). Other pages are still in Mongolian.',
   // Moodle
   'moodle.upcoming': 'Due soon', 'moodle.import': 'Import .ics file',

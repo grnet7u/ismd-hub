@@ -10,9 +10,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="css/styles.css" />
     <style>
-      body { background: #f4f5f9; }
+      html:not([data-theme='dark']) body { background: #f4f5f9; }
       .scan { max-width: 440px; margin: 0 auto; padding: 24px 16px 60px; display: flex; flex-direction: column; gap: 14px; }
-      .scan .logo { margin-bottom: 4px; }
+      .scan .logo { margin-bottom: 4px; color: var(--text); }
       .scan input { width: 100%; }
       .scan .btn { width: 100%; justify-content: center; padding: 14px; font-size: 16px; }
       .scan .big { font-size: 56px; text-align: center; line-height: 1; }
@@ -24,6 +24,7 @@
       <div class="logo"><i>IS</i><div>ISMD Hub<small>Ирц бүртгүүлэх</small></div></div>
       <div id="box" class="card"><div class="muted">QR кодыг шалгаж байна…</div></div>
     </div>
+    <script type="module" src="js/theme.js"></script>
     <script type="module" src="js/scan.js"></script>
   </body>
 </html>

@@ -54,3 +54,4 @@ npm run dev          # http://localhost:3000
 ## Төлөв (дуусахад шинэчил)
 - [ ] P0 1 (pitch deck агуулга)  - [x] P0 2 (demo flow, `docs/PITCH.md`, main дээр 15:00-д шалгасан)  - [x] P0 3 (mobile: доод nav, 44px, хэвтээ scroll-гүй; 360/768/1280px)
 - P1: [x] `:focus-visible`  [x] `--muted` контраст 5.3:1  [ ] хоосон төлөв  [ ] t2 хуудсуудын товч 36px (hub, ads, profile) mobile дээр 44px биш
+- P2: [x] Харанхуй горим  [ ] Хэвлэх загвар

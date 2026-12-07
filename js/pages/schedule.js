@@ -51,7 +51,7 @@ export default {
     root.addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) { view.mode = b.dataset.mode; root.innerHTML = this.render(); bind(); } });
     const bind = () => root.querySelectorAll('.e[data-i]').forEach((el) => el.addEventListener('click', () => {
       const o = SCHED[+el.dataset.i];
-      modal(`<h2 style="margin-top:0;color:${courseColor(o.code)}">${esc(o.code)}</h2>
+      modal(`<h2 class="course-name" style="margin-top:0;--course-color:${courseColor(o.code)}">${esc(o.code)}</h2>
         <div class="stack"><div><b>${DAYS[o.day]}</b> · ${fmt(o.s)}–${fmt(o.e)}</div>
         <div>Бүлэг: <b>${esc(o.sec)}</b></div>
         <div>${o.online ? 'Онлайн' : o.room ? `Өрөө: <b>${esc(o.room)}</b> · ${roomFloor(o.room)}-р давхар` : 'Өрөө тодорхойгүй'}</div>
