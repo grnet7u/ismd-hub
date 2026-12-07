@@ -117,15 +117,19 @@ function finishEvent(raw) {
   const start = parseIcalDate(startRaw);
   if (!start) return { error: `"${get('SUMMARY') || uid}" огноо буруу, алгаслаа.` };
   const end = raw.DTEND ? parseIcalDate(raw.DTEND.value) : null;
+  const allDay = /^\d{8}$/.test(String(startRaw).trim());
   return {
     event: {
       uid,
       title: get('SUMMARY') || '(гарчиггүй)',
-      description: get('DESCRIPTION').slice(0, 2000),
+      description: get('DESCRIPTION').slice(0, 4000),
       start,
-      end,
+      end: end && Date.parse(end) > Date.parse(start) ? end : null,
+      allDay,
+      location: get('LOCATION').slice(0, 200),
       url: safeUrl(get('URL')),
       course: get('CATEGORIES').split(',')[0].trim(),
+      modified: parseIcalDate(raw['LAST-MODIFIED']?.value) || null,
       source: 'moodle-ics',
     },
   };
