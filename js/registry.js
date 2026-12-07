@@ -14,11 +14,14 @@ import hub from './pages/hub.js'; // t2: шинэ Нүүр (Chatly)
 import ads from './pages/ads.js'; // t2: Зар (Chatly)
 import profile from './pages/profile.js'; // t2: оюутны профайл (Chatly)
 const lessons = { ...home, title: 'Хичээл' }; // t2: хуучин нүүр → "Хичээл" (home.js-д хүрэхгүй)
+// t2: багшид утсаар уншигддаг QR (URL) нь үндсэн "Ирц"; хуучин 2-tab demo нь токен текст QR тул утасны камер Google хайлт хийдэг
+const qrMain = { ...qrphone, title: 'Ирц (QR)' };
+const attendanceDemo = { ...attendance, title: 'Ирц (demo)' };
 
-export const PAGES = { hub, home: lessons, ads, profile, schedule, rooms, attendance, teams, reports, feed, chat, people, settings, qrphone };
+export const PAGES = { hub, home: lessons, ads, profile, schedule, rooms, attendance, attendanceDemo, teams, reports, feed, chat, people, settings, qrphone: qrMain };
 
 export const NAV = {
   student: ['hub', 'home', 'ads', 'schedule', 'rooms', 'attendance', 'teams', 'feed', 'chat', 'people', 'profile'],
-  teacher: ['hub', 'home', 'ads', 'schedule', 'attendance', 'qrphone', 'teams', 'reports', 'rooms', 'feed', 'chat', 'people', 'profile'],
+  teacher: ['hub', 'home', 'ads', 'schedule', 'qrphone', 'attendanceDemo', 'teams', 'reports', 'rooms', 'feed', 'chat', 'people', 'profile'],
   admin: ['settings', 'rooms', 'schedule', 'feed', 'people'],
 };
