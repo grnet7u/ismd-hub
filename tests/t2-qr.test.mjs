@@ -7,6 +7,7 @@ delete process.env.KV_REST_API_URL;
 delete process.env.UPSTASH_REDIS_REST_URL;
 const kv = require('../api/_kv.js');
 const handler = require('../api/qr.js');
+const auth = require('../api/auth.js');
 
 let ipN = 0;
 async function call(body) {
@@ -15,6 +16,18 @@ async function call(body) {
   res.json = (b) => { res.body = b; return res; };
   await handler({ method: 'POST', headers: { 'x-forwarded-for': `10.0.0.${++ipN % 250}` }, body }, res);
   return res;
+}
+
+
+let uN = 0;
+/** Тест оюутан бүртгэж token буцаана (kv._reset()-ийн ДАРАА дуудна). */
+async function stu(code, name = 'Тест Оюутан', role = 'student') {
+  const res = { code: 200, body: null };
+  res.status = (c) => { res.code = c; return res; };
+  res.json = (b) => { res.body = b; return res; };
+  await auth({ method: 'POST', headers: { 'x-forwarded-for': `10.9.${++uN % 250}.1` }, body: { action: 'register', email: `s${uN}@example.com`, password: 'password123', name, role, code } }, res);
+  assert.equal(res.code, 200, JSON.stringify(res.body));
+  return res.body.token;
 }
 
 const CLASS = { lat: 47.9185, lng: 106.9177 };
@@ -42,7 +55,7 @@ test('/api/qr: түлхүүргүй багшийн үйлдэл хориглон
 
 test('/api/qr: байршил — хол бол 403, ойр бол бүртгэнэ, байршилгүй бол 400', async () => {
   const { ticket } = await openSession();
-  const base = { action: 'submit', ticket, code: 'b23sm 0101', name: 'Тест Оюутан', deviceId: 'devAAAAAAAA1' };
+  const base = { action: 'submit', ticket, authToken: await stu('B23SM0101'), deviceId: 'devAAAAAAAA1' };
   assert.equal((await call(base)).code, 400);
   const far = await call({ ...base, lat: 47.93, lng: 106.93, accuracy: 10 });
   assert.equal(far.code, 403);
@@ -53,25 +66,27 @@ test('/api/qr: байршил — хол бол 403, ойр бол бүртгэ�
 
 test('/api/qr: давхар бүртгэл болон нэг утаснаас 2 оюутан', async () => {
   const { id, key, ticket } = await openSession();
-  const base = { action: 'submit', ticket, name: 'Тест', deviceId: 'devAAAAAAAA1', ...NEAR };
-  assert.equal((await call({ ...base, code: 'B23SM0101' })).body.already, false);
-  assert.equal((await call({ ...base, code: 'B23SM0101' })).body.already, true);
-  assert.equal((await call({ ...base, code: 'B23SM0202' })).code, 409);
+  const base = { action: 'submit', ticket, deviceId: 'devAAAAAAAA1', ...NEAR };
+  const a = await stu('B23SM0101'), b = await stu('B23SM0202');
+  assert.equal((await call({ ...base, authToken: a })).body.already, false);
+  assert.equal((await call({ ...base, authToken: a })).body.already, true);
+  assert.equal((await call({ ...base, authToken: b })).code, 409);
   const list = await call({ action: 'list', id, key });
   assert.deepEqual(list.body.records.map((r) => r.code), ['B23SM0101']);
 });
 
 test('/api/qr: хаасны дараа бүртгэхгүй, хуурамч тасалбар татгалзана', async () => {
   const { id, key, ticket, token } = await openSession();
-  assert.equal((await call({ action: 'submit', ticket: `${id}.9999999999.fake`, code: 'B23SM0303', name: 'Тест', ...NEAR })).code, 410);
+  const tok = await stu('B23SM0303');
+  assert.equal((await call({ action: 'submit', ticket: `${id}.9999999999.fake`, authToken: tok, ...NEAR })).code, 410);
   await call({ action: 'close', id, key });
   assert.equal((await call({ action: 'start', id, t: token })).code, 410);
-  assert.equal((await call({ action: 'submit', ticket, code: 'B23SM0303', name: 'Тест', ...NEAR })).code, 410);
+  assert.equal((await call({ action: 'submit', ticket, authToken: tok, ...NEAR })).code, 410);
 });
 
 test('/api/qr: байршил өгөөгүй ч noLocation-оор бүртгэгдэж, багшид "байршилгүй" гэж харагдана', async () => {
   const { id, key, ticket } = await openSession();
-  const base = { action: 'submit', ticket, code: 'B24FA1369', name: 'Тест', deviceId: 'devNOLOC0001' };
+  const base = { action: 'submit', ticket, authToken: await stu('B24FA1369'), deviceId: 'devNOLOC0001' };
   assert.equal((await call(base)).code, 400); // flag-гүй бол өмнөх шигээ татгалзана
   const r = await call({ ...base, noLocation: true });
   assert.equal(r.code, 200);
@@ -83,5 +98,33 @@ test('/api/qr: байршил өгөөгүй ч noLocation-оор бүртгэг
   assert.equal(rec.distance, null);
   // noLocation: "true" (string) гэх мэт хууран мэхлэлтийг хүлээж авахгүй
   const { ticket: t2 } = await openSession();
-  assert.equal((await call({ ...base, ticket: t2, noLocation: 'true' })).code, 400);
+  assert.equal((await call({ ...base, ticket: t2, authToken: await stu('B24FA1369'), noLocation: 'true' })).code, 400);
+});
+
+test('/api/qr: зөвхөн өөрийн профайлаар — нэвтрээгүй, багш, хуурамч token татгалзана; код/нэрийг профайлаас авна', async () => {
+  const { id, key, ticket } = await openSession();
+  const base = { action: 'submit', ticket, ...NEAR };
+  assert.equal((await call({ ...base, code: 'B99XX0001', name: 'Хуурамч', deviceId: 'devPROFILE01' })).code, 401); // token-гүй
+  assert.equal((await call({ ...base, authToken: 'u_abcdefgh.9999999999.fake', deviceId: 'devPROFILE01' })).code, 401);
+  assert.equal((await call({ ...base, authToken: await stu('', 'Багш', 'teacher'), deviceId: 'devPROFILE01' })).code, 403);
+  const me = await stu('B24FA1369', 'Г. Энхбаясгалан');
+  // гараар өөр код/нэр илгээсэн ч профайлынхыг авна
+  const r = await call({ ...base, authToken: me, code: 'B00HACK000', name: 'Өөр хүн', deviceId: 'devPROFILE01' });
+  assert.equal(r.code, 200);
+  assert.equal(r.body.code, 'B24FA1369');
+  const list = (await call({ action: 'list', id, key })).body.records;
+  assert.deepEqual(list.map((x) => [x.code, x.name]), [['B24FA1369', 'Г. Энхбаясгалан']]);
+});
+
+test('/api/qr: нэг профайл нэг сешнд нэг л удаа — өөр утаснаас ч давхар бүртгэхгүй', async () => {
+  const { id, key, ticket } = await openSession();
+  const me = await stu('B24FA1369');
+  assert.equal((await call({ action: 'submit', ticket, authToken: me, deviceId: 'devPHONE0001', ...NEAR })).body.already, false);
+  const again = await call({ action: 'submit', ticket, authToken: me, deviceId: 'devPHONE0002', ...NEAR });
+  assert.equal(again.code, 200);
+  assert.equal(again.body.already, true);
+  assert.equal((await call({ action: 'list', id, key })).body.records.length, 1);
+  // багш хасвал дахин бүртгүүлж болно
+  await call({ action: 'remove', id, key, code: 'B24FA1369' });
+  assert.equal((await call({ action: 'submit', ticket, authToken: me, deviceId: 'devPHONE0002', ...NEAR })).body.already, false);
 });
