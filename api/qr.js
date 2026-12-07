@@ -140,12 +140,15 @@ const actions = {
     if (code.length < 3) throw new E(400, 'Оюутны кодоо зөв оруулна уу.');
     if (name.length < 2) throw new E(400, 'Нэрээ оруулна уу.');
     const device = typeof b.deviceId === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(b.deviceId) ? b.deviceId : null;
-    let distance = null;
+    let distance = null, unverified = false;
     if (s.lat != null) {
       const lat = num(b.lat), lng = num(b.lng);
-      if (lat == null || lng == null) throw new E(400, 'Байршлын зөвшөөрөл хэрэгтэй. Утасныхаа тохиргооноос байршлыг зөвшөөрөөд дахин оролдоно уу.');
-      distance = haversine(s, { lat, lng });
-      if (distance > s.radius + Math.min(num(b.accuracy) || 0, MAX_ACC_ALLOW)) {
+      // Утас байршил өгөхгүй (iPhone-ий зөвшөөрөл гэх мэт) үед: бүртгэнэ, гэхдээ "байршилгүй" гэж тэмдэглээд багш шалгана.
+      // QR 20 сек тутам солигддог + нэг утаснаас нэг оюутан тул ангид байхгүй хүн ашиглахад хэцүү хэвээр.
+      if ((lat == null || lng == null) && b.noLocation === true) unverified = true;
+      else if (lat == null || lng == null) throw new E(400, 'Байршлын зөвшөөрөл хэрэгтэй. Утасныхаа тохиргооноос байршлыг зөвшөөрөөд дахин оролдоно уу.');
+      if (!unverified) distance = haversine(s, { lat, lng });
+      if (!unverified && distance > s.radius + Math.min(num(b.accuracy) || 0, MAX_ACC_ALLOW)) {
         throw new E(403, `Та хичээлийн байрнаас ${Math.round(distance)} м зайтай байна (зөвшөөрөгдөх ${s.radius} м). Ангидаа ирээд дахин оролдоно уу.`);
       }
     }
@@ -155,9 +158,9 @@ const actions = {
       const owner = (await kv.hgetall('qr:d:' + s.id))[device];
       if (owner !== code) throw new E(409, 'Энэ утаснаас өөр оюутан аль хэдийн бүртгүүлсэн байна. Нэг утаснаас нэг л оюутан.');
     }
-    const rec = { code, name, at: Date.now(), source: 'qr', distance: distance == null ? null : Math.round(distance), device };
+    const rec = { code, name, at: Date.now(), source: unverified ? 'qr-noloc' : 'qr', distance: distance == null ? null : Math.round(distance), device, ...(unverified ? { unverified: true } : {}) };
     const fresh = await kv.hsetnx('qr:r:' + s.id, code, rec);
-    return { ok: true, already: !fresh, at: rec.at, course: s.course };
+    return { ok: true, already: !fresh, at: rec.at, course: s.course, unverified };
   },
 };
 

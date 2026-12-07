@@ -37,11 +37,13 @@ function form() {
       ? 'Товч дарахад хөтөч байршлын зөвшөөрөл хүснэ. Асуувал <b>Зөвшөөрөх / Allow</b> дарна уу.'
       : 'Багш энэ ирцийн байршлын шалгалтыг идэвхжүүлээгүй байна.'}</div>
     <p class="small" id="scan-error" role="alert" style="color:var(--bad);margin-bottom:0"></p>
+    <button class="btn sec" id="noloc" type="button" style="margin-top:10px;display:none">Байршилгүй бүртгүүлэх (багш шалгана)</button>
     <button class="btn" id="go" type="button" style="margin-top:14px">${info.checksLocation ? 'Байршлаа шалгаад бүртгүүлэх' : 'Ирц бүртгүүлэх'}</button>`;
-  box.querySelector('#go').onclick = submit;
+  box.querySelector('#go').onclick = () => submit(false);
+  box.querySelector('#noloc').onclick = () => submit(true);
 }
 
-async function submit() {
+async function submit(noLocation) {
   const code = box.querySelector('#code').value.trim();
   const name = box.querySelector('#name').value.trim();
   const btn = box.querySelector('#go');
@@ -51,15 +53,16 @@ async function submit() {
   btn.disabled = true;
   try {
     let pos = null;
-    if (info.checksLocation) { btn.textContent = 'Байршлыг тодорхойлж байна…'; pos = await requestLocation(); }
+    if (info.checksLocation && !noLocation) { btn.textContent = 'Байршлыг тодорхойлж байна…'; pos = await requestLocation(); }
     btn.textContent = 'Бүртгэж байна…';
     localStorage.setItem('ismd.code', code);
     localStorage.setItem('ismd.name', name);
-    const r = await api({ action: 'submit', ticket, code, name, lat: pos?.lat, lng: pos?.lng, accuracy: pos?.accuracy, deviceId: deviceId() });
+    const r = await api({ action: 'submit', ticket, code, name, lat: pos?.lat, lng: pos?.lng, accuracy: pos?.accuracy, noLocation: !!noLocation, deviceId: deviceId() });
     const t = new Date(r.at).toLocaleTimeString('mn-MN', { hour: '2-digit', minute: '2-digit', hour12: false });
-    box.innerHTML = `<div class="big">✅</div><h2 class="center" style="justify-content:center">${r.already ? 'Та аль хэдийн бүртгүүлсэн байна' : 'Ирц бүртгэгдлээ!'}</h2><p class="muted center">${esc(r.course)} · ${t}</p><p class="small muted center">${esc(name)} (${esc(code.toUpperCase())})</p>`;
+    box.innerHTML = `<div class="big">✅</div><h2 class="center" style="justify-content:center">${r.already ? 'Та аль хэдийн бүртгүүлсэн байна' : 'Ирц бүртгэгдлээ!'}</h2><p class="muted center">${esc(r.course)} · ${t}</p>${r.unverified ? '<p class="small center" style="color:var(--warn, #b7791f)">Байршил шалгагдаагүй тул багш баталгаажуулна.</p>' : ''}<p class="small muted center">${esc(name)} (${esc(code.toUpperCase())})</p>`;
   } catch (e) {
     error.textContent = e.message;
+    if (e.locationFailed) box.querySelector('#noloc').style.display = '';
     btn.textContent = label;
     btn.disabled = false;
   }

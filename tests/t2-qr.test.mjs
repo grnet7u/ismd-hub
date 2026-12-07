@@ -68,3 +68,20 @@ test('/api/qr: хаасны дараа бүртгэхгүй, хуурамч та
   assert.equal((await call({ action: 'start', id, t: token })).code, 410);
   assert.equal((await call({ action: 'submit', ticket, code: 'B23SM0303', name: 'Тест', ...NEAR })).code, 410);
 });
+
+test('/api/qr: байршил өгөөгүй ч noLocation-оор бүртгэгдэж, багшид "байршилгүй" гэж харагдана', async () => {
+  const { id, key, ticket } = await openSession();
+  const base = { action: 'submit', ticket, code: 'B24FA1369', name: 'Тест', deviceId: 'devNOLOC0001' };
+  assert.equal((await call(base)).code, 400); // flag-гүй бол өмнөх шигээ татгалзана
+  const r = await call({ ...base, noLocation: true });
+  assert.equal(r.code, 200);
+  assert.equal(r.body.unverified, true);
+  const list = await call({ action: 'list', id, key });
+  const rec = list.body.records.find((x) => x.code === 'B24FA1369');
+  assert.equal(rec.source, 'qr-noloc');
+  assert.equal(rec.unverified, true);
+  assert.equal(rec.distance, null);
+  // noLocation: "true" (string) гэх мэт хууран мэхлэлтийг хүлээж авахгүй
+  const { ticket: t2 } = await openSession();
+  assert.equal((await call({ ...base, ticket: t2, noLocation: 'true' })).code, 400);
+});

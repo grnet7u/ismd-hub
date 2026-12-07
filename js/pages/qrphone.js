@@ -165,7 +165,7 @@ function mount(root) {
       root.querySelector('#qcount').textContent = records.length;
       root.querySelector('#qstore').textContent = (sess.checksLocation ? `Байршил: ${sess.radius} м дотор` : 'Байршил шалгахгүй') + (sess.persistent ? '' : ' · Demo: өгөгдөл серверийн санах ойд (Upstash холбоогүй)');
       root.querySelector('#qlist').innerHTML = records.length
-        ? records.map((x, i) => `<div class="li"><div class="avatar">${i + 1}</div><div class="sp"><b>${esc(x.name)}</b><div class="small muted">${esc(x.code)} · ${x.source === 'manual' ? 'гараар' : x.distance != null ? `QR · ${x.distance} м` : 'QR'}</div></div><span class="small muted">${fmtT(x.at)}</span><button class="btn sm sec" data-rm="${esc(x.code)}">Хасах</button></div>`).join('')
+        ? records.map((x, i) => `<div class="li"><div class="avatar">${i + 1}</div><div class="sp"><b>${esc(x.name)}</b><div class="small muted">${esc(x.code)} · ${x.source === 'manual' ? 'гараар' : x.unverified ? '<b style="color:var(--bad)">⚠ QR · байршилгүй — шалгана уу</b>' : x.distance != null ? `QR · ${x.distance} м` : 'QR'}</div></div><span class="small muted">${fmtT(x.at)}</span><button class="btn sm sec" data-rm="${esc(x.code)}">Хасах</button></div>`).join('')
         : '<div class="empty">QR уншуулахыг хүлээж байна…</div>';
       root.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = async () => {
         if (!confirm(`${b.dataset.rm}-г хасах уу?`)) return;
@@ -200,7 +200,7 @@ function mount(root) {
       catch (e) { toast(e.message, 'bad'); }
     };
     root.querySelector('#qcsv').onclick = () => {
-      const rows = [['№', 'Оюутны код', 'Нэр', 'Хэлбэр', 'Цаг', 'Зай (м)'], ...records.map((x, i) => [i + 1, x.code, x.name, x.source === 'manual' ? 'Гараар' : 'QR', new Date(x.at).toLocaleString('mn-MN', { hour12: false }), x.distance ?? ''])];
+      const rows = [['№', 'Оюутны код', 'Нэр', 'Хэлбэр', 'Цаг', 'Зай (м)'], ...records.map((x, i) => [i + 1, x.code, x.name, x.source === 'manual' ? 'Гараар' : x.unverified ? 'QR (байршилгүй)' : 'QR', new Date(x.at).toLocaleString('mn-MN', { hour12: false }), x.distance ?? ''])];
       const csv = '﻿' + rows.map((r) => r.map((v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v)).join(',')).join('\r\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
