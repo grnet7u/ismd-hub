@@ -583,7 +583,7 @@ button.chip.dark { cursor: pointer; }
   color: var(--ink);
 }
 [data-theme='dark'] .d-wk .dh.on small { color: #4e4940; }
-[data-theme='dark'] :is(.btn, .chk.on) { color: var(--ink); }
+[data-theme='dark'] :is(.btn:not(.sec, .ghost), .chk.on) { color: var(--ink); }
 [data-theme='dark'] .btn.danger { background: #9d3425; color: #fff; }
 [data-theme='dark'] :is(input[type='email'], input[type='password'], .msg:not(.me), .composer, .chk:not(.on), .d-wk .col) { background: var(--card); }
 [data-theme='dark'] :is(.bar, .timer) { background: var(--sand); }
