@@ -1,5 +1,5 @@
 /* Багш нар (redesign v2): пастел карт, зураг, танилцуулга, заадаг хичээл, чиглэл.
- * Эх сурвалж (loadTeachers): server = тэнхимийн бодит лавлах (зөвхөн бүртгэлтэй хэрэглэгч), private = локал файл, demo = зохиомол. */
+ * Эх сурвалж (loadTeachers): server = тэнхимийн бодит лавлах, private = локал файл. Зохиомол (demo) багш харуулахгүй. */
 import * as store from '../store.js';
 import { session, toast, modal } from '../ui.js';
 import { esc, icon } from '../util.js';
@@ -7,8 +7,8 @@ import { loadTeachers } from '../ext/t4.js';
 import { pastelOf } from '../ext/t2-dash.js';
 
 let q = '';
-let dir = null; // { source, teachers, errors }
-const list0 = () => (dir && dir.source !== 'demo' ? dir.teachers : store.teachers());
+let dir = null; // { source, teachers, errors } — хуудас солигдоход хадгалагдана (дахин орох бүрт хоосон/demo гарахгүй)
+const list0 = () => (dir && (dir.source === 'server' || dir.source === 'private') ? dir.teachers : []);
 const ini = (n) => String(n || '?').split(/[\s.]+/).filter(Boolean).slice(-1)[0]?.[0]?.toUpperCase() || '?';
 const photo = (t, size) => `<span class="t2-av" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.38)}px">${t.photo ? `<img src="${esc(t.photo)}" alt="">` : esc(ini(t.name))}</span>`;
 const canEmail = () => !!session.account || !!store.get().users[session.uid];
@@ -19,7 +19,7 @@ function cards() {
     return !q || hay.includes(q.toLowerCase());
   });
   return list.map((t) => {
-    const mine = dir?.source === 'demo' && t.id === session.uid;
+    const mine = false;
     return `<article class="d-tcard ${pastelOf(t.name)}">
       <div class="row" style="gap:12px">${photo(t, 64)}<div class="sp" style="min-width:0"><b style="font-size:16px">${esc(t.name)}</b><div class="small">${esc(t.position || '')}${t.degree ? ' · ' + esc(t.degree) : ''}</div></div></div>
       ${(t.courses || []).length ? `<div class="small" style="margin-top:10px"><b>Заадаг:</b> ${t.courses.map(esc).join(', ')}</div>` : ''}
@@ -30,16 +30,14 @@ function cards() {
       ${t.bio ? `<button class="btn sm sec" data-bio="${esc(t.id)}" style="margin-top:10px">Танилцуулга</button>` : ''}
       ${mine && session.role === 'teacher' ? `<form class="row" data-phone style="margin-top:10px"><input type="text" placeholder="Утсаа нэмэх" value="${esc(t.phone)}" maxlength="20"/><button class="btn sm">Хадгалах</button></form>` : ''}
     </article>`;
-  }).join('') || '<div class="empty card">Олдсонгүй</div>';
+  }).join('') || (!dir ? '<div class="empty card">Багш нарын жагсаалтыг ачаалж байна…</div>' : list0().length ? '<div class="empty card">Олдсонгүй</div>' : '<div class="empty card">Багш нарын лавлах одоогоор хоосон байна.</div>');
 }
 
 function srcNote() {
   if (!dir) return 'Ачаалж байна…';
   if (dir.source === 'server') return `Тэнхимийн багш нарын лавлах (${dir.teachers.length} багш).`;
   if (dir.source === 'private') return `Багшийн жагсаалт: локал <code>private/teachers.json</code> (${dir.teachers.length} багш). Энэ файл Git-д ордоггүй.`;
-  return session.account
-    ? 'Тэнхимийн лавлах ачаалагдсангүй. Демо багш нарыг харуулж байна.'
-    : 'Демо горимд жишээ багш нар харагдана. Бодит зурагтай лавлахыг харах бол бүртгэлээрээ нэвтэрнэ үү. <button class="btn sm" type="button" id="p-login">Нэвтрэх</button>';
+  return 'Тэнхимийн багш нарын лавлахыг ачаалж чадсангүй. Хуудсаа шинэчилж (↻) дахин оролдоно уу.';
 }
 
 export default {
@@ -73,6 +71,6 @@ export default {
       redraw();
       root.querySelector('#psrc').innerHTML = srcNote() + (d.errors.length ? `<div class="small muted">${d.errors.slice(0, 3).map(esc).join('<br>')}</div>` : '');
     });
-    return () => { active = false; dir = null; };
+    return () => { active = false; };
   },
 };
