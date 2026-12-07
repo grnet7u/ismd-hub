@@ -4,7 +4,7 @@
  * Ирцийн одоогийн demo хуудаснаас (attendance.js, localStorage) тусдаа — өөр төхөөрөмжөөс бүртгүүлэх боломжтой.
  */
 import * as store from '../store.js';
-import { session, toast } from '../ui.js';
+import { session, toast, modal } from '../ui.js';
 import { esc } from '../util.js';
 import { requestLocation } from '../geolocation.js';
 
@@ -73,6 +73,7 @@ function sessionView() {
         <button class="btn sm" id="madd">Гараар нэмэх</button>
         <button class="btn sm sec" id="qcsv">CSV</button>
       </div>
+      <button class="btn sm" id="qsend" style="width:100%;margin-bottom:10px">Moodle / infosys руу илгээх</button>
       <div id="qlist"><div class="empty">QR уншуулахыг хүлээж байна…</div></div>
     </div>
   </div>`;
@@ -179,6 +180,48 @@ function mount(root) {
     } catch (e) { toast(e.message, 'bad'); }
   }
 
+  // Moodle / infosys руу оруулахад бэлэн файл: оюутны код (Moodle-ийн ID number), нэр, төлөв, огноо, цаг, тайлбар
+  function exportFile(kind) {
+    const day = (t) => new Date(t).toLocaleDateString('sv-SE');
+    const hm = (t) => new Date(t).toLocaleTimeString('mn-MN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const note = (x) => (x.source === 'manual' ? 'Багш гараар нэмсэн' : x.unverified ? 'QR, байршил шалгагдаагүй' : 'QR');
+    const rows = kind === 'moodle'
+      ? [['idnumber', 'fullname', 'status', 'date', 'time', 'remarks'], ...records.map((x) => [x.code, x.name, 'P', day(x.at), hm(x.at), note(x)])]
+      : [['№', 'Оюутны код', 'Овог нэр', 'Хичээл', 'Огноо', 'Цаг', 'Ирц', 'Тайлбар'], ...records.map((x, i) => [i + 1, x.code, x.name, sess?.course || '', day(x.at), hm(x.at), 'Ирсэн', note(x)])];
+    const csv = '\uFEFF' + rows.map((r) => r.map((v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v)).join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `${kind}-irts-${(sess?.course || 'qr').replace(/[^\p{L}\p{N}]+/gu, '-')}-${day(Date.now())}.csv`;
+    a.click();
+  }
+
+  function sendDialog() {
+    const n = records.length;
+    modal(`<h2>Ирцийг Moodle / infosys руу илгээх</h2>
+      <p class="small muted">${esc(sess?.course || '')} · ${n} оюутан</p>
+      <div class="note" style="margin-top:12px"><b>Moodle руу шууд илгээх: одоогоор холбогдоогүй.</b><br>
+        Үүнийг идэвхжүүлэхэд дараах шаардлагатай:
+        <ol class="small" style="padding-left:18px;margin:6px 0 0;line-height:1.6">
+          <li>UFE-ийн Moodle админ <b>Web services</b>-ийг асааж, ISMD Hub-д зориулсан <b>token</b> үүсгэх</li>
+          <li>Хичээл бүр дээр Moodle-ийн <b>Attendance</b> (Ирц) модуль нэмэгдсэн байх</li>
+          <li>Оюутны код Moodle-ийн хэрэглэгчийн <b>ID number</b>-тэй таарч байх</li>
+        </ol>
+        Эдгээр бэлэн болмогц энэ товч ирцийг автоматаар илгээнэ.</div>
+      <div class="note" style="margin-top:10px"><b>infosys руу шууд илгээх: одоогоор боломжгүй.</b><br>
+        <span class="small">infosys-т гаднаас ирц хүлээж авах нээлттэй API байхгүй. Шууд холболт хийхэд UFE-ийн МТ-ийн төвтэй тохиролцох шаардлагатай.</span></div>
+      <h3 style="margin-top:16px">Одоо хийх боломжтой</h3>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn" id="xmoodle" ${n ? '' : 'disabled'}>Moodle-д зориулсан файл татах</button>
+        <button class="btn sec" id="xinfosys" ${n ? '' : 'disabled'}>infosys-д зориулсан файл татах</button>
+      </div>
+      <p class="small muted" style="margin-top:10px">Татсан файлаар Moodle-ийн Attendance → <b>Take attendance</b> хэсэгт, infosys-ийн ирцийн хуудсанд гараар тэмдэглэнэ. Файлд оюутны код, нэр, огноо, цаг, тайлбар (QR / байршилгүй / гараар) орсон.</p>`, {
+      onMount(w) {
+        w.querySelector('#xmoodle').onclick = () => exportFile('moodle');
+        w.querySelector('#xinfosys').onclick = () => exportFile('infosys');
+      },
+    });
+  }
+
   function showSession(id) {
     stop();
     currentId = id;
@@ -199,6 +242,7 @@ function mount(root) {
       try { await api({ action: 'manual', id: c.id, key: c.key, code, name }); root.querySelector('#mcode').value = ''; root.querySelector('#mname').value = ''; refreshList(); }
       catch (e) { toast(e.message, 'bad'); }
     };
+    root.querySelector('#qsend').onclick = sendDialog;
     root.querySelector('#qcsv').onclick = () => {
       const rows = [['№', 'Оюутны код', 'Нэр', 'Хэлбэр', 'Цаг', 'Зай (м)'], ...records.map((x, i) => [i + 1, x.code, x.name, x.source === 'manual' ? 'Гараар' : x.unverified ? 'QR (байршилгүй)' : 'QR', new Date(x.at).toLocaleString('mn-MN', { hour12: false }), x.distance ?? ''])];
       const csv = '﻿' + rows.map((r) => r.map((v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v)).join(',')).join('\r\n');
