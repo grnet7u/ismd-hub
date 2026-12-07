@@ -118,7 +118,13 @@ alter table public.post_likes enable row level security;
 alter table public.reports enable row level security;
 alter table public.notifications enable row level security;
 
--- Nothing is readable without login.
+-- New Supabase projects do not auto-grant API privileges on these tables (found on the real project).
+-- authenticated gets table privileges; RLS below decides which rows. anon gets nothing: no access without login.
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
 revoke all on all tables in schema public from anon;
 
 -- ---------- 4. Policies ----------

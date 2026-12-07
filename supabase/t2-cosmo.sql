@@ -35,3 +35,8 @@ create policy materials_read on storage.objects for select to authenticated
   using (bucket_id = 'materials' and (public.in_course((storage.foldername(name))[1]) or public.is_admin()));
 create policy materials_teacher_upload on storage.objects for insert to authenticated
   with check (bucket_id = 'materials' and public.teaches((storage.foldername(name))[1]));
+
+-- API privileges (new Supabase projects don't auto-grant). kv_store stays service-role only.
+grant all on public.kv_store, public.course_materials to service_role;
+grant usage, select on sequence public.course_materials_id_seq to service_role;
+grant select on public.course_materials to authenticated;
